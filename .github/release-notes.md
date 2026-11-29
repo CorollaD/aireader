@@ -1,9 +1,9 @@
-## What's new in 0.7.8 / 更新内容
+## What's new in 0.7.9 / 更新内容
 
-- **Sharper PDF pages** / PDF 更清晰：pages render at exactly the screen's pixels, and "Firmer text" darkens the thin edges of letters, for fuller strokes like the system's own viewers. Scanned pages are encoded at higher quality. / 页面按屏幕像素一比一渲染；「文字增强」加深字母边缘，笔画更实，接近系统自带阅读器的效果。扫描页的图像质量也提高了。
-- **Pages that stand out** / 页面更有层次：document pages sit on a neutral grey canvas with a soft shadow, and the toolbar and panels take only a touch of the paper colour. / PDF 页面放在中性灰背景上并带阴影，工具栏和侧栏只带一点纸色。
-- **Colours kept** / 保留原色：on coloured paper only the white of the page takes the paper colour; figures and highlights keep their colours. On dark paper, text is a soft light grey instead of glaring white. / 彩色纸张下只有页面白底变成纸色，图片和彩色标注保持原色；深色纸张下文字是柔和的浅灰，不再刺眼。
-- **Firmer text in books too** / 文字书同样增强：EPUB, TXT and other books get fuller strokes. "Firmer text" is in the appearance panel, on by default. / EPUB、TXT 等正文笔画更实。外观面板里的「文字增强」开关控制这些效果，默认打开。
+- **Unified interface & visual fixes** / 界面统一与细节修复：resolved CSS layer conflicts across reader chrome, bookmark highlights, dark-mode theme/accent pickers, scrollbars and mobile bottom sheets; unified buttons, toggles, form fields, loading indicators and typography weights across all dialogs and panels. / 修复阅读器工具栏样式层冲突、书签高亮颜色、深色模式下主题与强调色选择器、滚动条及移动端底部弹窗等细节问题；全站统一按钮、开关、表单、加载状态与字重层级。
+- **Shelf improvements** / 书架体验优化：responsive book grid and sortable list view columns, separated "Study & discover" sidebar section, cleaner per-group menus, search shortcut (`⌘/Ctrl+K`, `/`) with clear button and full-text match jump chip, plus improved keyboard and touch accessibility. / 优化自适应书架网格与可排序列表视图，侧栏拆分「学习与发现」分区并收拢分组操作菜单，搜索框新增快捷键（`⌘/Ctrl+K`、`/`）、清空按钮与书内匹配直达入口，并完善键盘与触屏可达性。
+- **Reader & AI panel polish** / 阅读器与 AI 面板打磨：compact PDF fit menu, unified in-book search panel with keyword highlighting, responsive wrapping selection toolbar, touch-friendly focus mode exit, collapsible typography customization in the `Aa` popover, cleaner AI panel header & responsive card grids, and delete confirmations for bookmarks, notes and cards. / 精简 PDF 顶栏缩放菜单，书内搜索面板补齐统一顶栏与关键词高亮，划词工具栏支持换行防溢出，专注模式增加退出提示与触屏退出按钮，`Aa` 面板支持折叠精细排版项，优化 AI 面板顶栏与卡片网格，并为删除书签、笔记和闪卡增加防误触确认。
+- **Settings, Review, Stats & OPDS** / 设置与功能页升级：sticky save bars and unsaved indicators for AI & Sync settings, clickable model presets, flashcard review progress bar & color-coded ratings, stats loading state & edge-clamped calendar tooltips, and clickable breadcrumbs in online catalogs. / AI 与同步设置新增未保存提示与粘性底栏，模型选择改用快捷预设标签，闪卡复习新增进度条与语义评分色，阅读统计补全加载态与日历浮标防裁切，在线书库支持多级面包屑导航。
 
 **Requirements** / 系统要求：macOS 11 or later (macOS 10.15 is no longer supported); iOS 16.4 or later. / 需要 macOS 11 及以上（不再支持 macOS 10.15）；iOS 16.4 及以上。
 
