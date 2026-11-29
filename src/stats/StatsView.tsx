@@ -8,6 +8,7 @@ import type { ReadingReport } from "../types";
 import { LEVELS, levelOf, localDay, weeksOf } from "./calendar";
 import { Select } from "../Select";
 import { dragRegion } from "../titlebar";
+import { LoadingView, isTyping } from "../ui";
 
 function Tile(props: { label: string; value: string; hero?: boolean }) {
   return (
@@ -55,7 +56,8 @@ function Calendar({ year, report }: { year: number; report: ReadingReport }) {
                   onMouseEnter={(e) => {
                     const box = e.currentTarget.closest(".calendar-wrap")!.getBoundingClientRect();
                     const cell = e.currentTarget.getBoundingClientRect();
-                    setHover({ day, left: cell.left - box.left + cell.width / 2, top: cell.top - box.top });
+                    const raw = cell.left - box.left + cell.width / 2;
+                    setHover({ day, left: Math.max(88, Math.min(box.width - 88, raw)), top: cell.top - box.top });
                   }}
                 />
               ) : (
@@ -121,9 +123,20 @@ export default function StatsView(props: { onBack: () => void; onOpen: (bookId: 
   const [year, setYear] = useState(() => new Date().getFullYear());
   const [report, setReport] = useState<ReadingReport | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const { onBack } = props;
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || isTyping(e) || document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+      onBack();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onBack]);
 
   useEffect(() => {
     let alive = true;
+    setReport(null);
     api.readingReport(localDay(), year).then(
       (r) => alive && setReport(r),
       (e) => alive && setError(errorText(e)),
@@ -138,7 +151,7 @@ export default function StatsView(props: { onBack: () => void; onOpen: (bookId: 
   return (
     <div className="review-view">
       <header className="review-head" {...dragRegion}>
-        <button onClick={props.onBack}>
+        <button className="icon-button wide" onClick={props.onBack} title={`${t("reader.backToShelf")} (Esc)`}>
           <Icon name="arrowLeft" size={15} /> {t("reader.shelf")}
         </button>
         <span className="review-title">{t("stats.title")}</span>
@@ -154,6 +167,7 @@ export default function StatsView(props: { onBack: () => void; onOpen: (bookId: 
         )}
       </header>
       {error && <div className="center-msg error">{error}</div>}
+      {!report && !error && <LoadingView label={t("common.loading")} />}
       {report && (
         <div className="stats-page">
           <div className="stat-row">

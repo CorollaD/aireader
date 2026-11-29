@@ -120,8 +120,91 @@
 .icon-button.on {
   @apply bg-[var(--selected)] text-[var(--fg)];
 }
+.icon-button.on.bookmark-on {
+  color: var(--warn);
+}
+[data-scheme="dark"] .icon-button.on.bookmark-on {
+  color: #f5b82e;
+}
+.icon-button.ai-button {
+  border-color: var(--line);
+}
 .icon-button.wide {
   @apply w-auto gap-1.5 px-2.5;
+}
+.icon-button.small {
+  @apply h-[22px] min-h-0 w-[22px] p-0;
+}
+.tool-group .icon-button {
+  @apply h-[26px] min-h-0 w-7 p-0;
+}
+.ai-head .icon-button,
+.side-tabs .icon-button,
+.reader-notice .icon-button {
+  @apply h-7 min-h-0 w-7 p-0;
+}
+.segmented .icon-button {
+  @apply h-[26px] min-h-0 w-[26px] p-0;
+}
+button:where(
+  :not(
+    [class*="d-"],
+    .tw,
+    .icon-button,
+    .icon,
+    .link-button,
+    .side-item,
+    .toc-item,
+    .toc-toggle,
+    .hit,
+    .ai-card,
+    .ai-send,
+    .cite,
+    .source,
+    .mm-card,
+    .mm-history-item,
+    .theme-choice,
+    .accent-swatch,
+    .color-dot,
+    .zoom,
+    .page-turn,
+    .stat-bar,
+    .stat-finished,
+    .opds-link,
+    .quiz-option
+  )
+) {
+  @apply d-btn d-btn-sm border-transparent bg-[var(--input)] font-medium text-[var(--fg)] shadow-none;
+}
+button:where(
+    :not(
+      [class*="d-"],
+      .tw,
+      .icon-button,
+      .icon,
+      .link-button,
+      .side-item,
+      .toc-item,
+      .toc-toggle,
+      .hit,
+      .ai-card,
+      .ai-send,
+      .cite,
+      .source,
+      .mm-card,
+      .mm-history-item,
+      .theme-choice,
+      .accent-swatch,
+      .color-dot,
+      .zoom,
+      .page-turn,
+      .stat-bar,
+      .stat-finished,
+      .opds-link,
+      .quiz-option
+    )
+  ):hover:not(:disabled) {
+  @apply bg-[var(--selected)];
 }
 button.primary {
   @apply d-btn d-btn-sm d-btn-primary;
@@ -132,11 +215,17 @@ button.danger:not(.icon) {
 .link-button {
   @apply d-link d-link-hover d-link-primary inline h-auto border-0 bg-transparent p-0 font-medium;
 }
+.link-button.quiet {
+  @apply text-[var(--muted)] no-underline hover:text-[var(--accent)];
+}
 .segmented {
   @apply rounded-lg bg-[var(--input)] p-0.5;
 }
 .segmented button {
-  @apply rounded-md px-3 py-1 text-[13px] font-medium;
+  @apply h-7 min-h-0 rounded-md bg-transparent px-3 py-0 text-[13px] font-medium text-[var(--muted)] shadow-none;
+}
+.segmented button:hover:not(:disabled) {
+  @apply bg-transparent text-[var(--fg)];
 }
 .segmented button.on {
   @apply bg-[var(--surface)] text-[var(--fg)] shadow-sm;

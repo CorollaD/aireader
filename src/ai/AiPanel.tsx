@@ -19,7 +19,8 @@ import type {
   Source,
   Usage,
 } from "../types";
-import { Menu, Modal } from "../ui";
+import { Menu, MenuDivider, MenuItem, Modal, Notice } from "../ui";
+import { BTN, BTN_PRIMARY } from "../tw";
 import type { TextRange } from "../reader/anchors";
 import { formatDate, formatNumber, t, type MessageKey } from "../i18n";
 import { Icon, type IconName } from "../icons";
@@ -180,7 +181,7 @@ const TABS: { key: Tab; icon: IconName; label: MessageKey }[] = [
   { key: "chat", icon: "message", label: "ai.chatTab" },
   { key: "summary", icon: "bookOpen", label: "ai.summaryTab" },
   { key: "map", icon: "mindmap", label: "ai.mapTab" },
-  { key: "study", icon: "layers", label: "ai.studyTab" },
+  { key: "study", icon: "graduationCap", label: "ai.studyTab" },
 ];
 
 export default function AiPanel(props: {
@@ -213,6 +214,7 @@ export default function AiPanel(props: {
   const nextMapId = useRef(1);
   const [sessions, setSessions] = useState<ChatRecord[]>([]);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [actionsOpen, setActionsOpen] = useState(false);
   const [spoilerFree, setSpoilerFree] = useState(() => readSpoilerFree(book.id));
   const [semantic, setSemantic] = useState<SemanticStatus | null>(null);
   const [indexing, setIndexing] = useState<{ done: number; total: number; taskId: string } | null>(null);
@@ -281,15 +283,16 @@ export default function AiPanel(props: {
       .catch(() => {});
   }, [chat.status, chat.id, chat.turns.length]);
 
-  // The history menu closes on a click anywhere else.
+  // The header menus close on a click anywhere else.
   useEffect(() => {
-    if (!historyOpen) return;
+    if (!historyOpen && !actionsOpen) return;
     const close = (e: MouseEvent) => {
       if (!(e.target as Element).closest?.(".chat-history-anchor")) setHistoryOpen(false);
+      if (!(e.target as Element).closest?.(".ai-actions-anchor")) setActionsOpen(false);
     };
     window.addEventListener("mousedown", close);
     return () => window.removeEventListener("mousedown", close);
-  }, [historyOpen]);
+  }, [historyOpen, actionsOpen]);
 
   const openSession = (r: ChatRecord) => {
     stop(chat.taskId);
@@ -604,7 +607,7 @@ export default function AiPanel(props: {
             className={`icon-button${historyOpen ? " on" : ""}`}
             title={t("ai.history")}
             aria-label={t("ai.history")}
-            onClick={() => setHistoryOpen((o) => !o)}
+            onClick={() => (setActionsOpen(false), setHistoryOpen((o) => !o))}
           >
             <Icon name="clock" />
           </button>
@@ -620,12 +623,12 @@ export default function AiPanel(props: {
                     <span className="text-xs text-[var(--muted)]">{formatDate(r.updated)}</span>
                   </button>
                   <button
-                    className="d-btn d-btn-ghost d-btn-xs d-btn-square text-[var(--muted)] opacity-0 group-hover/session:opacity-100 focus-visible:opacity-100"
+                    className="d-btn d-btn-ghost d-btn-xs d-btn-square text-[var(--muted)] opacity-0 group-focus-within/session:opacity-100 group-hover/session:opacity-100 hover:text-[var(--danger)] focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
                     title={t("common.delete")}
                     aria-label={t("common.delete")}
                     onClick={() => deleteSession(r.id)}
                   >
-                    <Icon name="close" size={13} />
+                    <Icon name="trash" size={13} />
                   </button>
                 </li>
               ))}
@@ -633,31 +636,38 @@ export default function AiPanel(props: {
           )}
         </div>
       )}
-      {tab === "chat" && ai.ready && (
+      <div className="menu-anchor ai-actions-anchor relative">
         <button
-          className="icon-button"
-          title={t("ai.saveChatNote")}
-          aria-label={t("ai.saveChatNote")}
-          onClick={saveChatNote}
-          disabled={chat.status === "running" || !chat.turns.some((turn) => turn.role === "assistant" && turn.text)}
+          className={`icon-button${actionsOpen ? " on" : ""}`}
+          title={t("common.more")}
+          aria-label={t("common.more")}
+          onClick={() => (setHistoryOpen(false), setActionsOpen((o) => !o))}
         >
-          <Icon name="note" />
+          <Icon name="more" />
         </button>
-      )}
-      {tab === "chat" && ai.ready && (
-        <button
-          className="icon-button"
-          title={t("ai.clearChat")}
-          aria-label={t("ai.clearChat")}
-          onClick={newChat}
-          disabled={chat.turns.length === 0 && !chat.quote}
-        >
-          <Icon name="eraser" />
-        </button>
-      )}
-      <button className="icon-button" title={t("ai.settings")} aria-label={t("ai.settings")} onClick={ai.openSettings}>
-        <Icon name="settings" />
-      </button>
+        {actionsOpen && (
+          <Menu className="absolute top-full right-0 mt-1.5 w-56" onClick={() => setActionsOpen(false)}>
+            {tab === "chat" && ai.ready && (
+              <>
+                <MenuItem
+                  icon="note"
+                  disabled={chat.status === "running" || !chat.turns.some((turn) => turn.role === "assistant" && turn.text)}
+                  onClick={saveChatNote}
+                >
+                  {t("ai.saveChatNote")}
+                </MenuItem>
+                <MenuItem icon="eraser" disabled={chat.turns.length === 0 && !chat.quote} onClick={newChat}>
+                  {t("ai.clearChat")}
+                </MenuItem>
+                <MenuDivider />
+              </>
+            )}
+            <MenuItem icon="settings" onClick={ai.openSettings}>
+              {t("ai.settings")}
+            </MenuItem>
+          </Menu>
+        )}
+      </div>
       <button className="icon-button" title={`${t("reader.collapseAi")} (${MOD}+Shift+A)`} aria-label={t("reader.collapseAi")} onClick={props.onClose}>
         <Icon name="panelRight" />
       </button>
@@ -749,6 +759,7 @@ export default function AiPanel(props: {
               <label className="ai-spoiler muted" title={t("ai.spoilerFreeHint")}>
                 <input
                   type="checkbox"
+                  className="d-checkbox d-checkbox-xs d-checkbox-primary"
                   checked={spoilerFree}
                   onChange={(e) => {
                     setSpoilerFree(e.target.checked);
@@ -848,7 +859,7 @@ export default function AiPanel(props: {
                 onClick={() => startSummary(t("ai.paperBrief"), { kind: "paperBrief", bookId: book.id })}
                 disabled={summary?.status === "running"}
               >
-                <Icon name="note" size={18} />
+                <Icon name="fileText" size={18} />
                 <span className="ai-card-title">{t("ai.paperBrief")}</span>
                 <span className="muted small ellipsis">{t("ai.paperBriefHint")}</span>
               </button>
@@ -979,11 +990,7 @@ export default function AiPanel(props: {
         </div>
       )}
 
-      {notice && (
-        <div className="ai-notice" onClick={() => setNotice(null)}>
-          {notice}
-        </div>
-      )}
+      {notice && <Notice message={notice} onClick={() => setNotice(null)} />}
       {estimate && (
         <Modal
           title={estimate.purpose === "mindmap" ? t("mm.bookTitle") : t("ai.summarizeBook")}
@@ -991,9 +998,11 @@ export default function AiPanel(props: {
           onClose={() => setEstimate(null)}
           footer={
             <>
-              <button onClick={() => setEstimate(null)}>{t("common.cancel")}</button>
+              <button className={BTN} onClick={() => setEstimate(null)}>
+                {t("common.cancel")}
+              </button>
               <button
-                className="primary"
+                className={BTN_PRIMARY}
                 autoFocus
                 onClick={() => {
                   const purpose = estimate.purpose;

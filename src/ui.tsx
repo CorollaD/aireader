@@ -92,23 +92,56 @@ export function Confirm(props: { title: string; message: ReactNode; confirmText:
   );
 }
 
-export function Toast(props: { message: string; onDone: () => void }) {
+export function Toast(props: { message: string; onDone: () => void; action?: { label: string; onClick: () => void } }) {
   useEffect(() => {
-    const t = window.setTimeout(props.onDone, 4000);
+    const t = window.setTimeout(props.onDone, props.action ? 6000 : 4000);
     return () => window.clearTimeout(t);
-  }, [props.message, props.onDone]);
-  return <Notice message={props.message} onClick={props.onDone} />;
+  }, [props.message, props.onDone, props.action]);
+  return <Notice message={props.message} action={props.action} onClick={props.onDone} />;
 }
 
 /** A short message floating at the bottom of the window. */
-export function Notice(props: { message: string; onClick?: () => void }) {
+export function Notice(props: { message: string; onClick?: () => void; action?: { label: string; onClick: () => void } }) {
   return (
     <div className="d-toast d-toast-center z-[80] mb-[env(safe-area-inset-bottom)]" role="status">
-      <div className="d-alert max-w-md border-[var(--line)] bg-[var(--fg)] py-2.5 text-[13px] text-[var(--bg)] shadow-xl" onClick={props.onClick}>
-        {props.message}
+      <div
+        className="d-alert flex max-w-md items-center gap-3 border-[var(--line)] bg-[var(--fg)] py-2.5 text-[13px] text-[var(--bg)] shadow-xl"
+        onClick={props.onClick}
+      >
+        <span>{props.message}</span>
+        {props.action && (
+          <button
+            className="tw rounded px-2 py-0.5 text-xs font-semibold text-[var(--accent)] hover:underline"
+            onClick={(e) => {
+              e.stopPropagation();
+              props.action!.onClick();
+              props.onClick?.();
+            }}
+          >
+            {props.action.label}
+          </button>
+        )}
       </div>
     </div>
   );
+}
+
+/** Centered loading spinner shared across screens. */
+export function LoadingView(props: { label?: string; className?: string }) {
+  return (
+    <div className={`center-msg muted ${props.className ?? ""}`} role="status" aria-busy="true">
+      <span className="d-loading d-loading-spinner d-loading-md text-[var(--muted)]" />
+      {props.label && <span className="text-[13px]">{props.label}</span>}
+    </div>
+  );
+}
+
+/** Splits `text` and wraps words matching `query` in `<mark>`. */
+export function highlightMatches(text: string, query: string): ReactNode[] {
+  const words = query.trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return [text];
+  const pattern = new RegExp(`(${words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`, "gi");
+  return text.split(pattern).map((part, i) => (i % 2 ? <mark key={i}>{part}</mark> : part));
 }
 
 /** The look shared by menus: a frosted panel of rows. */

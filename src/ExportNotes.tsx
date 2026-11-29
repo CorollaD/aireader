@@ -5,6 +5,7 @@ import { useState } from "react";
 import { api, errorText, type NotesFormat } from "./api";
 import { t, type MessageKey } from "./i18n";
 import { Select } from "./Select";
+import { BTN_PRIMARY, HINT } from "./tw";
 
 const FORMATS: { key: NotesFormat; label: MessageKey; hint: MessageKey }[] = [
   { key: "markdown", label: "export.markdown", hint: "export.markdownHint" },
@@ -37,14 +38,14 @@ export default function ExportNotes(props: { bookId?: string; onDone?: (path: st
 
   return (
     <div className="export-notes">
-      <div className="inline-add">
+      <div className="flex items-center gap-2">
         <Select value={format} label={t("export.format")} options={FORMATS.map((f) => ({ value: f.key, label: t(f.label) }))} onChange={setFormat} />
-        <button className="primary" disabled={busy} onClick={run}>
+        <button className={BTN_PRIMARY} disabled={busy} onClick={run}>
           {busy ? t("export.exporting") : t("side.export")}
         </button>
       </div>
-      <p className="muted small hint">{t(FORMATS.find((f) => f.key === format)!.hint)}</p>
-      {message && <p className={message.ok ? "ok-text small" : "error small"}>{message.text}</p>}
+      <p className={HINT}>{t(FORMATS.find((f) => f.key === format)!.hint)}</p>
+      {message && <p className={`mt-1.5 text-xs ${message.ok ? "ok-text" : "error"}`}>{message.text}</p>}
     </div>
   );
 }

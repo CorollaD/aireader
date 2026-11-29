@@ -8,7 +8,8 @@ import { Icon } from "../icons";
 import { speakOnce } from "../reader/useSpeech";
 import type { Settings } from "../settings";
 import type { Card, CardStats, Location } from "../types";
-import { Toast, isTyping } from "../ui";
+import { Confirm, LoadingView, Toast, isTyping } from "../ui";
+import { BTN, BTN_PRIMARY } from "../tw";
 import { formatInterval, startOfToday } from "./intervals";
 import DailyHighlights from "./DailyHighlights";
 import LookupDialog, { type LookupRequest } from "./LookupDialog";
@@ -19,14 +20,15 @@ const LEARN_AHEAD_SECONDS = 20 * 60;
 
 const RATINGS: { value: 1 | 2 | 3 | 4; label: MessageKey; className: string }[] = [
   { value: 1, label: "cards.again", className: "danger" },
-  { value: 2, label: "cards.hard", className: "" },
+  { value: 2, label: "cards.hard", className: "warn" },
   { value: 3, label: "cards.good", className: "primary" },
-  { value: 4, label: "cards.easy", className: "" },
+  { value: 4, label: "cards.easy", className: "ok" },
 ];
 
 export default function ReviewView(props: { settings: Settings; onBack: () => void; onOpen: (bookId: string, location: Location) => void }) {
   const [tab, setTab] = useState<"review" | "highlights" | "cards">("review");
   const [stats, setStats] = useState<CardStats | null>(null);
+  const { onBack } = props;
   const refreshStats = useCallback(() => {
     api
       .cardStats(startOfToday())
@@ -35,20 +37,29 @@ export default function ReviewView(props: { settings: Settings; onBack: () => vo
   }, []);
   useEffect(refreshStats, [refreshStats]);
 
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || isTyping(e) || document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+      onBack();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onBack]);
+
   return (
     <div className="review-view">
       <header className="review-head" {...dragRegion}>
-        <button onClick={props.onBack}>
+        <button className="icon-button wide" onClick={props.onBack} title={`${t("reader.backToShelf")} (Esc)`}>
           <Icon name="arrowLeft" size={15} /> {t("reader.shelf")}
         </button>
-        <div className="segmented">
-          <button className={tab === "review" ? "on" : ""} onClick={() => setTab("review")}>
+        <div className="segmented" role="tablist">
+          <button role="tab" aria-selected={tab === "review"} className={tab === "review" ? "on" : ""} onClick={() => setTab("review")}>
             {t("cards.review")}
           </button>
-          <button className={tab === "highlights" ? "on" : ""} onClick={() => setTab("highlights")}>
+          <button role="tab" aria-selected={tab === "highlights"} className={tab === "highlights" ? "on" : ""} onClick={() => setTab("highlights")}>
             {t("daily.title")}
           </button>
-          <button className={tab === "cards" ? "on" : ""} onClick={() => setTab("cards")}>
+          <button role="tab" aria-selected={tab === "cards"} className={tab === "cards" ? "on" : ""} onClick={() => setTab("cards")}>
             {t("cards.all")}
           </button>
         </div>
@@ -64,6 +75,7 @@ export default function ReviewView(props: { settings: Settings; onBack: () => vo
 
 function Review(props: { settings: Settings; onOpen: (bookId: string, location: Location) => void; onChanged: () => void }) {
   const [queue, setQueue] = useState<Card[] | null>(null);
+  const [initialTotal, setInitialTotal] = useState(0);
   const [revealed, setRevealed] = useState(false);
   const [gaps, setGaps] = useState<[number, number, number, number] | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -73,7 +85,10 @@ function Review(props: { settings: Settings; onOpen: (bookId: string, location: 
   useEffect(() => {
     api
       .dueCards()
-      .then(setQueue)
+      .then((list) => {
+        setQueue(list);
+        setInitialTotal(list.length);
+      })
       .catch((e) => {
         setQueue([]);
         setToast(errorText(e));
@@ -124,7 +139,7 @@ function Review(props: { settings: Settings; onOpen: (bookId: string, location: 
     return () => window.removeEventListener("keydown", onKey);
   }, [card, revealed, answer]);
 
-  if (!queue) return <div className="center-msg muted">{t("common.loading")}</div>;
+  if (!queue) return <LoadingView label={t("common.loading")} />;
   if (!card) {
     return (
       <div className="review-done">
@@ -137,9 +152,16 @@ function Review(props: { settings: Settings; onOpen: (bookId: string, location: 
       </div>
     );
   }
+  const doneCount = Math.max(0, initialTotal - queue.length);
+  const pct = initialTotal > 0 ? Math.min(100, Math.round((doneCount / initialTotal) * 100)) : 0;
   return (
     <div className="review-stage">
-      <div className="muted small">{t("cards.left", { n: queue.length })}</div>
+      <div className="review-progress">
+        <div className="review-progress-track">
+          <div className="review-progress-fill" style={{ width: `${pct}%` }} />
+        </div>
+        <span className="muted small shrink-0 tabular-nums">{t("cards.left", { n: queue.length })}</span>
+      </div>
       <article className="flashcard">
         <div className="flashcard-front">
           <span>{card.front}</span>
@@ -181,7 +203,7 @@ function Review(props: { settings: Settings; onOpen: (bookId: string, location: 
         </div>
       ) : (
         <div className="review-answers">
-          <button className="primary" onClick={() => setRevealed(true)}>
+          <button className={BTN_PRIMARY} onClick={() => setRevealed(true)}>
             {t("cards.show")}
           </button>
         </div>
@@ -195,6 +217,7 @@ function CardList(props: { settings: Settings; onChanged: () => void }) {
   const [cards, setCards] = useState<Card[] | null>(null);
   const [query, setQuery] = useState("");
   const [editing, setEditing] = useState<Card | null>(null);
+  const [confirming, setConfirming] = useState<Card | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
   const refresh = useCallback(() => {
@@ -224,11 +247,25 @@ function CardList(props: { settings: Settings; onChanged: () => void }) {
   return (
     <div className="card-list">
       <div className="card-list-bar">
-        <input placeholder={t("cards.search")} value={query} onChange={(e) => setQuery(e.target.value)} />
-        <button disabled={!cards?.length} onClick={exportCsv}>
+        <label className="d-input d-input-sm flex flex-1 items-center gap-2">
+          <Icon name="search" size={14} className="text-[var(--muted)]" />
+          <input className="tw min-w-0 flex-1" placeholder={t("cards.search")} value={query} onChange={(e) => setQuery(e.target.value)} />
+          {query && (
+            <button
+              type="button"
+              className="d-btn d-btn-ghost d-btn-xs d-btn-circle -mr-1 h-5 min-h-0 w-5 text-[var(--muted)]"
+              aria-label={t("common.clear")}
+              onClick={() => setQuery("")}
+            >
+              <Icon name="close" size={12} />
+            </button>
+          )}
+        </label>
+        <button className={BTN} disabled={!cards?.length} onClick={exportCsv}>
           {t("cards.export")}
         </button>
       </div>
+      {cards === null && <LoadingView label={t("common.loading")} />}
       {cards?.length === 0 && <div className="empty muted">{t("cards.empty")}</div>}
       {shown.map((c) => (
         <div key={c.id} className={`card-row${c.suspended ? " suspended" : ""}`}>
@@ -251,12 +288,22 @@ function CardList(props: { settings: Settings; onChanged: () => void }) {
             <button className="icon" title={t("cards.edit")} aria-label={t("cards.edit")} onClick={() => setEditing(c)}>
               <Icon name="edit" size={14} />
             </button>
-            <button className="icon" title={t("common.delete")} aria-label={t("common.delete")} onClick={() => api.deleteCard(c.id).then(changed)}>
-              <Icon name="close" size={14} />
+            <button className="icon danger" title={t("common.delete")} aria-label={t("common.delete")} onClick={() => setConfirming(c)}>
+              <Icon name="trash" size={14} />
             </button>
           </span>
         </div>
       ))}
+      {confirming && (
+        <Confirm
+          title={t("common.delete")}
+          danger
+          confirmText={t("common.delete")}
+          message={<p>{t("common.confirmDelete")}</p>}
+          onConfirm={() => api.deleteCard(confirming.id).then(changed)}
+          onClose={() => setConfirming(null)}
+        />
+      )}
       {editing && (
         <LookupDialog
           request={editRequest(editing)}

@@ -750,6 +750,14 @@ const it: Messages = {
   "accent.purple": "Viola",
   "accent.pink": "Rosa",
   "accent.graphite": "Grafite",
+  "shelf.tools": "Studio e scoperta",
+  "shelf.jumpToInBooks": "Risultati in {n} libri",
+  "reader.focusHint": "Modalità concentrazione — premi F o Esc per uscire",
+  "reader.exitFocus": "Esci",
+  "rs.customize": "Altri colori e tipografia",
+  "settings.unsaved": "Modifiche non salvate",
+  "common.confirmDelete": "Eliminare questo elemento? L'azione è irreversibile.",
+  "common.search": "Cerca",
 };
 
 export default it;

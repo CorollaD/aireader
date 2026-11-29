@@ -12,7 +12,8 @@ import { Select } from "../Select";
 import type { ShelfSort, Settings } from "../settings";
 import type { Book, BookPatch, CardStats, DuplicateGroup, ImportProgress, Location, Shelf, SyncChanges } from "../types";
 import { startOfToday } from "../study/intervals";
-import { Confirm, Menu, MenuDivider, MenuItem, Modal, Notice, Toast } from "../ui";
+import { Confirm, isTyping, Menu, MenuDivider, MenuItem, Modal, Notice, Toast } from "../ui";
+import { MOD } from "../reader/shortcuts";
 import { BookCard, BookRow } from "./BookCard";
 import { EditDialog } from "./EditDialog";
 import { childName, groupTree, inGroup, labelOf } from "./groups";
@@ -115,10 +116,12 @@ export default function ShelfView(props: {
   const [drawer, setDrawer] = useState(false);
   const sidebarShown = mobile ? drawer : settings.shelfSidebar;
   const [query, setQuery] = useState("");
-  const [foundInBooks, setFoundInBooks] = useState(false);
+  const [foundInBooks, setFoundInBooks] = useState(0);
   const [cardStats, setCardStats] = useState<CardStats | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [menu, setMenu] = useState<Menu | null>(null);
+  const [groupMenu, setGroupMenu] = useState<{ name: string; parent: string | null; hasChildren: boolean; x: number; y: number } | null>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
   const [editing, setEditing] = useState<Book[] | null>(null);
   const [deleting, setDeleting] = useState<Book[] | null>(null);
   const [groupDialog, setGroupDialog] = useState<{ old: string | null; parent: string | null } | null>(null);
@@ -261,9 +264,36 @@ export default function ShelfView(props: {
       return n;
     });
 
+  // ⌘/Ctrl+K or "/" focuses the shelf search box; Esc clears menus or search.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+      if (((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") || (e.key === "/" && !e.metaKey && !e.ctrlKey && !e.altKey && !isTyping(e))) {
+        e.preventDefault();
+        searchRef.current?.focus();
+        searchRef.current?.select();
+      } else if (e.key === "Escape") {
+        if (menu || groupMenu || importMenu) {
+          setMenu(null);
+          setGroupMenu(null);
+          setImportMenu(false);
+        } else if (document.activeElement === searchRef.current && query) {
+          setQuery("");
+        }
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [menu, groupMenu, importMenu, query]);
+
   const openMenu = (book: Book) => (e: MouseEvent) => {
     e.preventDefault();
-    setMenu({ book, x: Math.min(e.clientX, window.innerWidth - 180), y: Math.min(e.clientY, window.innerHeight - 160) });
+    setGroupMenu(null);
+    setMenu({
+      book,
+      x: Math.max(8, Math.min(e.clientX, window.innerWidth - 224)),
+      y: Math.max(8, Math.min(e.clientY, window.innerHeight - 280)),
+    });
   };
 
   const saveEdit = async (books: Book[], patch: BookPatch) => {
@@ -319,29 +349,25 @@ export default function ShelfView(props: {
         labelOf(name, parent),
         count((b) => inGroup(b.group, name, shelf.groups)),
       )}
-      <span className="absolute top-1/2 right-1 hidden -translate-y-1/2 rounded-md bg-[var(--panel)] group-hover/side:flex">
-        {!parent && (
-          <button
-            className={SIDE_ICON}
-            title={t("shelf.newSubgroup")}
-            aria-label={t("shelf.newSubgroup")}
-            onClick={() => setGroupDialog({ old: null, parent: name })}
-          >
-            <Icon name="plus" size={14} />
-          </button>
-        )}
-        <button className={SIDE_ICON} title={t("shelf.renameGroup")} aria-label={t("shelf.renameGroup")} onClick={() => setGroupDialog({ old: name, parent })}>
-          <Icon name="edit" size={14} />
-        </button>
-        {children.length === 0 && (
-          <button className={SIDE_ICON} title={t("shelf.moveGroup")} aria-label={t("shelf.moveGroup")} onClick={() => setGroupMoving({ name, parent })}>
-            <Icon name="folder" size={14} />
-          </button>
-        )}
-        <button className={SIDE_ICON} title={t("shelf.deleteGroup")} aria-label={t("shelf.deleteGroup")} onClick={() => setGroupDeleting(name)}>
-          <Icon name="close" size={14} />
-        </button>
-      </span>
+      <button
+        className={`${SIDE_ICON} side-fold absolute top-1/2 right-1 -translate-y-1/2 opacity-0 transition-opacity group-focus-within/side:opacity-100 group-hover/side:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100`}
+        title={t("common.more")}
+        aria-label={t("common.more")}
+        onClick={(e) => {
+          e.stopPropagation();
+          const r = e.currentTarget.getBoundingClientRect();
+          setMenu(null);
+          setGroupMenu({
+            name,
+            parent,
+            hasChildren: children.length > 0,
+            x: Math.max(8, Math.min(r.right + 4, window.innerWidth - 224)),
+            y: Math.max(8, Math.min(r.top, window.innerHeight - 200)),
+          });
+        }}
+      >
+        <Icon name="more" size={14} />
+      </button>
     </div>
   );
 
@@ -370,7 +396,7 @@ export default function ShelfView(props: {
   const openBook = (b: Book) => fileReady(b).then((ok) => ok && props.onOpen(b.id));
 
   return (
-    <div className="shelf flex h-full" onClick={() => (setMenu(null), setImportMenu(false))}>
+    <div className="shelf flex h-full" onClick={() => (setMenu(null), setGroupMenu(null), setImportMenu(false))}>
       {mobile && drawer && <div className="drawer-backdrop" onClick={() => setDrawer(false)} />}
       {sidebarShown && (
         <aside
@@ -388,7 +414,7 @@ export default function ShelfView(props: {
           </div>
           <div className={SIDE_HEADING}>{t("shelf.library")}</div>
           {sideItem(ALL, "library", t("shelf.all"), shelf.books.length)}
-          {shelf.books.some(isPaper) && sideItem(PAPERS, "note", t("shelf.papers"), count(isPaper))}
+          {shelf.books.some(isPaper) && sideItem(PAPERS, "fileText", t("shelf.papers"), count(isPaper))}
           {sideItem(
             RECENT,
             "clock",
@@ -401,6 +427,7 @@ export default function ShelfView(props: {
             t("shelf.ungrouped"),
             count((b) => !b.group),
           )}
+          <div className={`${SIDE_HEADING} mt-3`}>{t("shelf.tools")}</div>
           <button className={SIDE_ITEM} onClick={props.onReview}>
             <Icon name="layers" />
             <span className="grow truncate">{t("cards.review")}</span>
@@ -468,7 +495,20 @@ export default function ShelfView(props: {
           </button>
           <label className="search d-input d-input-sm w-72 min-w-32 shrink rounded-lg border-transparent bg-[var(--input)] text-[13px] shadow-none focus-within:border-[var(--accent)] focus-within:bg-[var(--bg)] focus-within:outline-none">
             <Icon name="search" />
-            <input className="tw grow" placeholder={t("shelf.searchPlaceholder")} value={query} onChange={(e) => setQuery(e.target.value)} />
+            <input ref={searchRef} className="tw grow" placeholder={t("shelf.searchPlaceholder")} value={query} onChange={(e) => setQuery(e.target.value)} />
+            {query ? (
+              <button
+                type="button"
+                className="d-btn d-btn-ghost d-btn-xs d-btn-circle -mr-1 h-5 min-h-0 w-5 text-[var(--muted)]"
+                aria-label={t("common.clear")}
+                title={t("common.clear")}
+                onClick={() => (setQuery(""), searchRef.current?.focus())}
+              >
+                <Icon name="close" size={12} />
+              </button>
+            ) : (
+              !mobile && <kbd className="pointer-events-none opacity-60">{MOD}K</kbd>
+            )}
           </label>
           <Select
             ghost
@@ -497,7 +537,7 @@ export default function ShelfView(props: {
           <span className="flex-1" />
           {shelf.books.length > 1 && (
             <button className={BAR_BUTTON} onClick={() => findDuplicates()} title={t("dd.findTitle")}>
-              <Icon name="layers" />
+              <Icon name="files" />
               <span className="label">{t("dd.find")}</span>
             </button>
           )}
@@ -536,7 +576,7 @@ export default function ShelfView(props: {
                 <MenuItem icon="folderPlus" onClick={() => (setImportMenu(false), pickFolder())}>
                   {t("shelf.importFolder")}
                 </MenuItem>
-                <MenuItem icon="note" onClick={() => (setImportMenu(false), setPaperFor({}))}>
+                <MenuItem icon="fileText" onClick={() => (setImportMenu(false), setPaperFor({}))}>
                   {t("paper.importTitle")}
                 </MenuItem>
               </Menu>
@@ -550,7 +590,7 @@ export default function ShelfView(props: {
         </header>
 
         {selecting && (
-          <div className="mx-4 mb-1 flex items-center gap-1 rounded-xl bg-[var(--accent-soft)] px-3 py-1.5 text-[13px]">
+          <div className="mx-4 mb-1 flex flex-wrap items-center gap-1 rounded-xl bg-[var(--accent-soft)] px-3 py-1.5 text-[13px]">
             <span className="mr-2 font-semibold">{t("shelf.selectedCount", { n: selected.size })}</span>
             <button className="d-btn d-btn-ghost d-btn-sm" onClick={() => setSelected(new Set(visible.map((b) => b.id)))}>
               {t("shelf.selectAll")}
@@ -573,7 +613,7 @@ export default function ShelfView(props: {
 
         <div className="shelf-content flex-1 overflow-y-auto px-7 pt-4 pb-10 max-sm:px-5">
           {shelf.books.length > 0 && (
-            <div className="mb-5 flex items-baseline gap-3">
+            <div className="mb-5 flex flex-wrap items-baseline gap-3">
               <h1 className="truncate text-[26px] leading-tight font-bold tracking-tight">
                 {filter === ALL
                   ? t("shelf.all")
@@ -586,6 +626,15 @@ export default function ShelfView(props: {
                         : labelOf(filter, null)}
               </h1>
               <span className="text-[13px] font-medium text-[var(--faint)] tabular-nums">{visible.length}</span>
+              {foundInBooks > 0 && visible.length > 0 && (
+                <button
+                  className="tw ml-auto inline-flex items-center gap-1 rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 text-xs font-medium text-[var(--accent)] hover:underline"
+                  onClick={() => document.getElementById("library-search-results")?.scrollIntoView({ behavior: "smooth" })}
+                >
+                  <Icon name="search" size={12} />
+                  {t("shelf.jumpToInBooks", { n: foundInBooks })}
+                </button>
+              )}
             </div>
           )}
           {shelf.books.length === 0 ? (
@@ -603,9 +652,9 @@ export default function ShelfView(props: {
               <div className="text-xs text-[var(--muted)]">{t("shelf.dropHint")}</div>
             </div>
           ) : visible.length === 0 ? (
-            !foundInBooks && <div className="flex h-full items-center justify-center text-[var(--muted)]">{t("shelf.noMatch")}</div>
+            foundInBooks === 0 && <div className="flex h-full items-center justify-center text-[var(--muted)]">{t("shelf.noMatch")}</div>
           ) : settings.shelfView === "grid" ? (
-            <div className="grid grid-cols-[repeat(auto-fill,156px)] gap-x-9 gap-y-10 max-sm:grid-cols-[repeat(auto-fill,minmax(96px,1fr))] max-sm:gap-x-4 max-sm:gap-y-7">
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(148px,1fr))] gap-x-8 gap-y-10 max-sm:grid-cols-[repeat(auto-fill,minmax(96px,1fr))] max-sm:gap-x-4 max-sm:gap-y-7">
               {visible.map((b) => (
                 <BookCard
                   key={b.id}
@@ -621,14 +670,34 @@ export default function ShelfView(props: {
           ) : (
             <div className="flex flex-col">
               <div className="flex items-center gap-3 border-b border-[var(--line)] px-2 pb-2 text-[11px] font-semibold tracking-wide text-[var(--faint)] uppercase">
-                <span className="w-4 shrink-0" />
+                <span className="w-5 shrink-0" />
                 <span className="w-9 shrink-0" />
-                <span className="flex-1">{t("shelf.colTitle")}</span>
-                {(["shelf.colFormat", "shelf.colSize", "shelf.colProgress", "shelf.colReadTime", "shelf.colLastRead", "shelf.colAdded"] as const).map((k) => (
-                  <span key={k} className="w-[88px] shrink-0">
-                    {t(k)}
-                  </span>
-                ))}
+                {(
+                  [
+                    { k: "shelf.colTitle", sort: "title" as ShelfSort, cls: "flex-1 text-left" },
+                    { k: "shelf.colFormat", sort: null, cls: "hidden w-[84px] shrink-0 md:block" },
+                    { k: "shelf.colSize", sort: null, cls: "hidden w-[84px] shrink-0 lg:block" },
+                    { k: "shelf.colProgress", sort: "progress" as ShelfSort, cls: "w-[68px] shrink-0 text-left" },
+                    { k: "shelf.colReadTime", sort: null, cls: "hidden w-[84px] shrink-0 xl:block" },
+                    { k: "shelf.colLastRead", sort: "recent" as ShelfSort, cls: "hidden w-[84px] shrink-0 text-left sm:block" },
+                    { k: "shelf.colAdded", sort: "added" as ShelfSort, cls: "hidden w-[84px] shrink-0 text-left lg:block" },
+                  ] as const
+                ).map(({ k, sort, cls }) =>
+                  sort && filter !== RECENT ? (
+                    <button
+                      key={k}
+                      className={`tw ${cls} inline-flex items-center gap-0.5 uppercase hover:text-[var(--fg)]${settings.shelfSort === sort ? " text-[var(--accent)]" : ""}`}
+                      onClick={() => update({ shelfSort: sort })}
+                    >
+                      {t(k)}
+                      {settings.shelfSort === sort && <Icon name="chevronDown" size={11} />}
+                    </button>
+                  ) : (
+                    <span key={k} className={cls}>
+                      {t(k)}
+                    </span>
+                  ),
+                )}
                 <span className="w-6 shrink-0" />
               </div>
               {visible.map((b) => (
@@ -655,18 +724,46 @@ export default function ShelfView(props: {
 
       {menu && (
         <Menu className="fixed" style={{ left: menu.x, top: menu.y }} onClick={(e) => e.stopPropagation()}>
-          <MenuItem disabled={menu.book.missing && !menu.book.synced} onClick={() => (setMenu(null), openBook(menu.book))}>
+          <MenuItem icon="bookOpen" disabled={menu.book.missing && !menu.book.synced} onClick={() => (setMenu(null), openBook(menu.book))}>
             {t("shelf.open")}
           </MenuItem>
-          <MenuItem onClick={() => (setMenu(null), setEditing([menu.book]))}>{t("shelf.editInfo")}</MenuItem>
-          <MenuItem onClick={() => (setMenu(null), setPaperFor({ bookId: menu.book.id }))}>{t("paper.details")}</MenuItem>
-          <MenuItem onClick={() => (setMenu(null), setCiting([menu.book.id]))}>{t("cite.action")}</MenuItem>
-          <MenuItem onClick={() => (setMenu(null), toggle(menu.book.id))}>
+          <MenuItem icon="edit" onClick={() => (setMenu(null), setEditing([menu.book]))}>
+            {t("shelf.editInfo")}
+          </MenuItem>
+          <MenuItem icon="fileText" onClick={() => (setMenu(null), setPaperFor({ bookId: menu.book.id }))}>
+            {t("paper.details")}
+          </MenuItem>
+          <MenuItem icon="copy" onClick={() => (setMenu(null), setCiting([menu.book.id]))}>
+            {t("cite.action")}
+          </MenuItem>
+          <MenuItem icon="check" onClick={() => (setMenu(null), toggle(menu.book.id))}>
             {selected.has(menu.book.id) ? t("shelf.clearSelection") : t("common.select")}
           </MenuItem>
           <MenuDivider />
-          <MenuItem danger onClick={() => (setMenu(null), setDeleting([menu.book]))}>
+          <MenuItem icon="trash" danger onClick={() => (setMenu(null), setDeleting([menu.book]))}>
             {t("shelf.remove")}
+          </MenuItem>
+        </Menu>
+      )}
+
+      {groupMenu && (
+        <Menu className="fixed" style={{ left: groupMenu.x, top: groupMenu.y }} onClick={(e) => e.stopPropagation()}>
+          {!groupMenu.parent && (
+            <MenuItem icon="plus" onClick={() => (setGroupMenu(null), setGroupDialog({ old: null, parent: groupMenu.name }))}>
+              {t("shelf.newSubgroup")}
+            </MenuItem>
+          )}
+          <MenuItem icon="edit" onClick={() => (setGroupMenu(null), setGroupDialog({ old: groupMenu.name, parent: groupMenu.parent }))}>
+            {t("shelf.renameGroup")}
+          </MenuItem>
+          {!groupMenu.hasChildren && (
+            <MenuItem icon="folder" onClick={() => (setGroupMenu(null), setGroupMoving({ name: groupMenu.name, parent: groupMenu.parent }))}>
+              {t("shelf.moveGroup")}
+            </MenuItem>
+          )}
+          <MenuDivider />
+          <MenuItem icon="trash" danger onClick={() => (setGroupMenu(null), setGroupDeleting(groupMenu.name))}>
+            {t("shelf.deleteGroup")}
           </MenuItem>
         </Menu>
       )}

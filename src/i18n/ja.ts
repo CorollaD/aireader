@@ -746,6 +746,14 @@ const ja: Messages = {
   "accent.purple": "パープル",
   "accent.pink": "ピンク",
   "accent.graphite": "グラファイト",
+  "shelf.tools": "学習と発見",
+  "shelf.jumpToInBooks": "{n} 冊の本文で一致",
+  "reader.focusHint": "集中モード — F または Esc で終了",
+  "reader.exitFocus": "集中モードを終了",
+  "rs.customize": "配色と組版の詳細",
+  "settings.unsaved": "未保存の変更があります",
+  "common.confirmDelete": "削除しますか？この操作は取り消せません。",
+  "common.search": "検索",
 };
 
 export default ja;

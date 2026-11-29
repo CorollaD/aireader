@@ -6,6 +6,7 @@ import { api, errorText } from "../api";
 import { t } from "../i18n";
 import type { Book, PaperInfo } from "../types";
 import { Modal } from "../ui";
+import { BTN, BTN_PRIMARY, FIELD, HINT, INPUT } from "../tw";
 import PaperPreview from "./PaperPreview";
 import { Select } from "../Select";
 
@@ -81,13 +82,15 @@ export default function PaperDialog(props: { bookId?: string; onClose: () => voi
 
   const footer = (
     <>
-      <button onClick={props.onClose}>{t("common.cancel")}</button>
+      <button className={BTN} onClick={props.onClose}>
+        {t("common.cancel")}
+      </button>
       {bookId ? (
-        <button className="primary" disabled={busy || !info?.title.trim()} onClick={save}>
+        <button className={BTN_PRIMARY} disabled={busy || !info?.title.trim()} onClick={save}>
           {t("common.save")}
         </button>
       ) : (
-        <button className="primary" disabled={busy || !info?.pdfUrl} onClick={importPaper}>
+        <button className={BTN_PRIMARY} disabled={busy || !info?.pdfUrl} onClick={importPaper}>
           {busy ? t("paper.downloading") : t("paper.import")}
         </button>
       )}
@@ -97,19 +100,20 @@ export default function PaperDialog(props: { bookId?: string; onClose: () => voi
   return (
     <Modal title={bookId ? t("paper.details") : t("paper.importTitle")} width={560} onClose={props.onClose} footer={footer}>
       <div className="paper-dialog">
-        <div className="inline-add">
+        <div className="flex items-center gap-2">
           <input
+            className={`${INPUT} flex-1`}
             value={query}
             placeholder={t("paper.queryPlaceholder")}
             aria-label={t("paper.queryPlaceholder")}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && query.trim() && !busy && lookup()}
           />
-          <button disabled={busy || !query.trim()} onClick={lookup}>
+          <button className={BTN} disabled={busy || !query.trim()} onClick={lookup}>
             {busy ? t("paper.looking") : t("paper.lookup")}
           </button>
         </div>
-        <p className="muted small hint">{t("paper.lookupHint")}</p>
+        <p className={`${HINT} mb-3.5`}>{t("paper.lookupHint")}</p>
         {error && <p className="error small">{error}</p>}
 
         {info && !bookId && <PaperPreview info={info} />}
@@ -117,7 +121,7 @@ export default function PaperDialog(props: { bookId?: string; onClose: () => voi
 
         {info && bookId && (
           <>
-            <label className="field">
+            <label className={FIELD}>
               <span>{t("paper.kind")}</span>
               <Select
                 full
@@ -127,13 +131,14 @@ export default function PaperDialog(props: { bookId?: string; onClose: () => voi
                 onChange={(kind) => patch({ kind })}
               />
             </label>
-            <label className="field">
+            <label className={FIELD}>
               <span>{t("paper.title")}</span>
-              <input value={info.title} onChange={(e) => patch({ title: e.target.value })} />
+              <input className={INPUT} value={info.title} onChange={(e) => patch({ title: e.target.value })} />
             </label>
-            <label className="field">
+            <label className={FIELD}>
               <span>{t("paper.authors")}</span>
               <input
+                className={INPUT}
                 value={info.authors.join("; ")}
                 onChange={(e) =>
                   patch({
@@ -143,9 +148,10 @@ export default function PaperDialog(props: { bookId?: string; onClose: () => voi
               />
             </label>
             <div className="paper-row">
-              <label className="field">
+              <label className={`${FIELD} w-24 shrink-0`}>
                 <span>{t("paper.year")}</span>
                 <input
+                  className={INPUT}
                   inputMode="numeric"
                   value={info.year ?? ""}
                   onChange={(e) => {
@@ -154,19 +160,19 @@ export default function PaperDialog(props: { bookId?: string; onClose: () => voi
                   }}
                 />
               </label>
-              <label className="field grow">
+              <label className={`${FIELD} grow`}>
                 <span>{t("paper.venue")}</span>
-                <input value={info.venue ?? ""} onChange={(e) => patch({ venue: text(e.target.value) })} />
+                <input className={INPUT} value={info.venue ?? ""} onChange={(e) => patch({ venue: text(e.target.value) })} />
               </label>
             </div>
             <div className="paper-row">
-              <label className="field grow">
+              <label className={`${FIELD} grow`}>
                 <span>{t("paper.publisher")}</span>
-                <input value={info.publisher ?? ""} onChange={(e) => patch({ publisher: text(e.target.value) })} />
+                <input className={INPUT} value={info.publisher ?? ""} onChange={(e) => patch({ publisher: text(e.target.value) })} />
               </label>
-              <label className="field grow">
+              <label className={`${FIELD} grow`}>
                 <span>DOI</span>
-                <input value={info.doi ?? ""} onChange={(e) => patch({ doi: text(e.target.value) })} />
+                <input className={INPUT} value={info.doi ?? ""} onChange={(e) => patch({ doi: text(e.target.value) })} />
               </label>
             </div>
           </>

@@ -13,8 +13,9 @@ const EMBED_MODELS: Record<string, string[]> = {
 };
 import { ANSWER_LANGUAGES, PROVIDERS, baseUrlPlaceholder, presetOf, providerLabel } from "./presets";
 import { Select } from "../Select";
+import { BTN, BTN_PRIMARY, FIELD, HINT, INPUT } from "../tw";
 
-export default function AiSettingsForm(props: { status: AiStatus; onSaved: (s: AiStatus) => void }) {
+export default function AiSettingsForm(props: { status: AiStatus; onSaved: (s: AiStatus) => void; onDirtyChange?: (dirty: boolean) => void }) {
   const [config, setConfig] = useState<AiConfig>(() => ({
     ...props.status.config,
     provider: props.status.config.provider || "anthropic",
@@ -93,10 +94,24 @@ export default function AiSettingsForm(props: { status: AiStatus; onSaved: (s: A
   const setEmbed = (patch: Partial<EmbeddingConfig>) => setConfig((c) => ({ ...c, embedding: { ...c.embedding, ...patch } }));
   const embedOk = !embed.provider || (!!embed.model.trim() && (embed.provider !== "custom" || !!embed.baseUrl?.trim()));
   const canSave = !!config.provider && !!config.model.trim() && (!needsUrl || !!config.baseUrl?.trim()) && embedOk;
+  const dirty =
+    JSON.stringify(config) !==
+      JSON.stringify({
+        ...props.status.config,
+        provider: props.status.config.provider || "anthropic",
+        model: props.status.config.model || (presetOf("anthropic")?.models[0] ?? ""),
+      }) ||
+    apiKey !== undefined ||
+    embedKey !== undefined;
+  const { onDirtyChange } = props;
+  useEffect(() => {
+    onDirtyChange?.(dirty);
+  }, [dirty, onDirtyChange]);
+  useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
 
   return (
     <div className="settings-form">
-      <label className="field">
+      <label className={FIELD}>
         <span>{t("ai.provider")}</span>
         <Select
           full
@@ -106,32 +121,50 @@ export default function AiSettingsForm(props: { status: AiStatus; onSaved: (s: A
           onChange={pickProvider}
         />
       </label>
-      <label className="field">
+      <div className={FIELD}>
         <span>{t("ai.model")}</span>
-        <div className="inline-add">
+        <div className="flex items-center gap-2">
           <input
-            list="ai-models"
+            className={`${INPUT} flex-1`}
             value={config.model}
             placeholder={t("ai.modelPlaceholder")}
             onChange={(e) => setConfig((c) => ({ ...c, model: e.target.value }))}
           />
-          {config.provider === "ollama" && <button onClick={loadLocal}>{t("common.refresh")}</button>}
+          {config.provider === "ollama" && (
+            <button className={BTN} onClick={loadLocal}>
+              {t("common.refresh")}
+            </button>
+          )}
         </div>
-        <datalist id="ai-models">
-          {models.map((m) => (
-            <option key={m} value={m} />
-          ))}
-        </datalist>
-      </label>
+        {models.length > 0 && (
+          <div className="mt-1 flex flex-wrap gap-1.5">
+            {models.map((m) => (
+              <button
+                key={m}
+                type="button"
+                className={`tw rounded-md border px-2 py-0.5 text-xs transition ${
+                  config.model === m
+                    ? "border-[var(--accent)] bg-[var(--accent-soft)] font-semibold text-[var(--accent)]"
+                    : "border-[var(--line)] bg-[var(--panel)] text-[var(--muted)] hover:border-[var(--line-strong)] hover:text-[var(--fg)]"
+                }`}
+                onClick={() => setConfig((c) => ({ ...c, model: m }))}
+              >
+                {m}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
       {(needsKey || needsUrl) && (
-        <label className="field">
+        <label className={FIELD}>
           <span>
             {t("ai.apiKey")}
             {!needsKey && t("common.optional")}
             {hasKey && apiKey === undefined && !providerChanged && <span className="key-saved">{t("ai.keySaved")}</span>}
           </span>
-          <div className="inline-add">
+          <div className="flex items-center gap-2">
             <input
+              className={`${INPUT} flex-1`}
               type="password"
               autoComplete="off"
               value={apiKey ?? ""}
@@ -139,7 +172,7 @@ export default function AiSettingsForm(props: { status: AiStatus; onSaved: (s: A
               onChange={(e) => setApiKey(e.target.value)}
             />
             {hasKey && !providerChanged && (
-              <button onClick={() => (setApiKey(""), setHasKey(false))} title={t("ai.keyClear")}>
+              <button className={BTN} onClick={() => (setApiKey(""), setHasKey(false))} title={t("ai.keyClear")}>
                 {t("common.clear")}
               </button>
             )}
@@ -147,19 +180,20 @@ export default function AiSettingsForm(props: { status: AiStatus; onSaved: (s: A
         </label>
       )}
       {(needsUrl || preset?.local || config.baseUrl) && (
-        <label className="field">
+        <label className={FIELD}>
           <span>
             {t("ai.baseUrl")}
             {!needsUrl && t("common.optional")}
           </span>
           <input
+            className={INPUT}
             value={config.baseUrl ?? ""}
             placeholder={baseUrlPlaceholder(preset)}
             onChange={(e) => setConfig((c) => ({ ...c, baseUrl: e.target.value || null }))}
           />
         </label>
       )}
-      <label className="field">
+      <label className={FIELD}>
         <span>{t("ai.language")}</span>
         <Select
           full
@@ -169,11 +203,11 @@ export default function AiSettingsForm(props: { status: AiStatus; onSaved: (s: A
           onChange={(language) => setConfig((c) => ({ ...c, language }))}
         />
       </label>
-      <p className="muted small">{preset?.local ? t("ai.localNote") : t("ai.cloudNote")}</p>
+      <p className={HINT}>{preset?.local ? t("ai.localNote") : t("ai.cloudNote")}</p>
 
       <div className="panel-heading">{t("ai.embedTitle")}</div>
-      <p className="muted small hint">{t("ai.embedHint")}</p>
-      <label className="field">
+      <p className={`${HINT} mb-3`}>{t("ai.embedHint")}</p>
+      <label className={FIELD}>
         <span>{t("ai.provider")}</span>
         <Select
           full
@@ -193,22 +227,36 @@ export default function AiSettingsForm(props: { status: AiStatus; onSaved: (s: A
       </label>
       {embed.provider && (
         <>
-          <label className="field">
+          <div className={FIELD}>
             <span>{t("ai.model")}</span>
-            <input list="embed-models" value={embed.model} placeholder={t("ai.modelPlaceholder")} onChange={(e) => setEmbed({ model: e.target.value })} />
-            <datalist id="embed-models">
-              {(EMBED_MODELS[embed.provider] ?? []).map((m) => (
-                <option key={m} value={m} />
-              ))}
-            </datalist>
-          </label>
+            <input className={INPUT} value={embed.model} placeholder={t("ai.modelPlaceholder")} onChange={(e) => setEmbed({ model: e.target.value })} />
+            {(EMBED_MODELS[embed.provider] ?? []).length > 0 && (
+              <div className="mt-1 flex flex-wrap gap-1.5">
+                {(EMBED_MODELS[embed.provider] ?? []).map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    className={`tw rounded-md border px-2 py-0.5 text-xs transition ${
+                      embed.model === m
+                        ? "border-[var(--accent)] bg-[var(--accent-soft)] font-semibold text-[var(--accent)]"
+                        : "border-[var(--line)] bg-[var(--panel)] text-[var(--muted)] hover:border-[var(--line-strong)] hover:text-[var(--fg)]"
+                    }`}
+                    onClick={() => setEmbed({ model: m })}
+                  >
+                    {m}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
           {embed.provider !== "openai" && (
-            <label className="field">
+            <label className={FIELD}>
               <span>
                 {t("ai.baseUrl")}
                 {embed.provider !== "custom" && t("common.optional")}
               </span>
               <input
+                className={INPUT}
                 value={embed.baseUrl ?? ""}
                 placeholder={embed.provider === "ollama" ? "http://localhost:11434" : t("ai.customUrlHint", { url: "https://api.siliconflow.cn/v1" })}
                 onChange={(e) => setEmbed({ baseUrl: e.target.value || null })}
@@ -216,14 +264,15 @@ export default function AiSettingsForm(props: { status: AiStatus; onSaved: (s: A
             </label>
           )}
           {embed.provider !== "ollama" && (
-            <label className="field">
+            <label className={FIELD}>
               <span>
                 {t("ai.apiKey")}
                 {embed.provider === "custom" && t("common.optional")}
                 {hasEmbedKey && embedKey === undefined && <span className="key-saved">{t("ai.keySaved")}</span>}
               </span>
-              <div className="inline-add">
+              <div className="flex items-center gap-2">
                 <input
+                  className={`${INPUT} flex-1`}
                   type="password"
                   autoComplete="off"
                   value={embedKey ?? ""}
@@ -231,7 +280,7 @@ export default function AiSettingsForm(props: { status: AiStatus; onSaved: (s: A
                   onChange={(e) => setEmbedKey(e.target.value)}
                 />
                 {hasEmbedKey && (
-                  <button onClick={() => (setEmbedKey(""), setHasEmbedKey(false))} title={t("ai.keyClear")}>
+                  <button className={BTN} onClick={() => (setEmbedKey(""), setHasEmbedKey(false))} title={t("ai.keyClear")}>
                     {t("common.clear")}
                   </button>
                 )}
@@ -240,13 +289,17 @@ export default function AiSettingsForm(props: { status: AiStatus; onSaved: (s: A
           )}
         </>
       )}
-      <div className="form-actions">
-        {message && <span className={message.ok ? "ok-text small" : "error small"}>{message.text}</span>}
+      <div className="sticky bottom-0 -mx-1 mt-4 flex items-center gap-2 border-t border-[var(--line)] bg-[var(--surface)]/95 px-1 pt-3 pb-1 backdrop-blur-sm">
+        {message ? (
+          <span className={message.ok ? "ok-text small" : "error small"}>{message.text}</span>
+        ) : (
+          dirty && <span className="text-xs font-medium text-[var(--warn)]">{t("settings.unsaved")}</span>
+        )}
         <span className="spacer" />
-        <button onClick={() => run(true)} disabled={!canSave || busy}>
+        <button className={BTN} onClick={() => run(true)} disabled={!canSave || busy}>
           {busy ? t("ai.testing") : t("ai.test")}
         </button>
-        <button className="primary" disabled={!canSave || busy} onClick={() => run(false)}>
+        <button className={BTN_PRIMARY} disabled={!canSave || busy} onClick={() => run(false)}>
           {t("common.save")}
         </button>
       </div>

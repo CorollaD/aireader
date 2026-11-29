@@ -142,7 +142,7 @@ export function DedupeProgress(props: { done: number; total: number; name: strin
     <div className="d-modal d-modal-open">
       <div className="d-modal-box flex w-[420px] flex-col gap-3" role="dialog" aria-modal="true" aria-label={t("dd.scanning")}>
         <h2 className="flex items-center gap-2 text-[17px] font-semibold">
-          <Icon name="layers" /> {t("dd.scanning")}
+          <Icon name="files" /> {t("dd.scanning")}
         </h2>
         <progress className="d-progress d-progress-primary w-full" value={props.total ? props.done : undefined} max={props.total || 1} />
         <div className="truncate text-xs text-[var(--muted)]">{props.total ? `${props.done} / ${props.total}　${props.name}` : ""}</div>

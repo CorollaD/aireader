@@ -3,6 +3,7 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import { api } from "./api";
 import { t } from "./i18n";
+import { BTN, BTN_PRIMARY } from "./tw";
 
 interface Props {
   children: ReactNode;
@@ -33,6 +34,7 @@ export default class ErrorBoundary extends Component<Props, { error: Error | nul
         <div className="form-actions">
           {this.props.onReset && (
             <button
+              className={BTN}
               onClick={() => {
                 this.setState({ error: null });
                 this.props.onReset?.();
@@ -41,7 +43,7 @@ export default class ErrorBoundary extends Component<Props, { error: Error | nul
               {this.props.resetLabel}
             </button>
           )}
-          <button className="primary" onClick={() => window.location.reload()}>
+          <button className={BTN_PRIMARY} onClick={() => window.location.reload()}>
             {t("error.reload")}
           </button>
         </div>

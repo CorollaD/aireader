@@ -754,6 +754,14 @@ const es: Messages = {
   "accent.purple": "Morado",
   "accent.pink": "Rosa",
   "accent.graphite": "Grafito",
+  "shelf.tools": "Estudio y descubrimiento",
+  "shelf.jumpToInBooks": "Coincidencias en {n} libros",
+  "reader.focusHint": "Modo enfoque: pulsa F o Esc para salir",
+  "reader.exitFocus": "Salir del enfoque",
+  "rs.customize": "Más colores y tipografía",
+  "settings.unsaved": "Cambios sin guardar",
+  "common.confirmDelete": "¿Eliminar este elemento? No se puede deshacer.",
+  "common.search": "Buscar",
 };
 
 export default es;

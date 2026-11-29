@@ -6,6 +6,7 @@ import type { UpdateSettings } from "../App";
 import { api, errorText } from "../api";
 import { t, type MessageKey } from "../i18n";
 import { Select } from "../Select";
+import { BTN, FIELD, HINT, INPUT, SECTION } from "../tw";
 import { TTS_DEFAULTS, TTS_PROVIDERS, type Settings, type TtsProvider, type TtsSettings as Tts } from "../settings";
 import { speakOnce } from "./useSpeech";
 
@@ -88,9 +89,9 @@ export default function TtsSettings({ settings, update }: { settings: Settings; 
   };
 
   const field = (label: MessageKey, name: keyof Tts, placeholder?: string) => (
-    <label className="field">
+    <label className={FIELD}>
       <span>{t(label)}</span>
-      <input value={tts[name]} placeholder={placeholder} spellCheck={false} onChange={(e) => set({ [name]: e.target.value })} />
+      <input className={INPUT} value={tts[name]} placeholder={placeholder} spellCheck={false} onChange={(e) => set({ [name]: e.target.value })} />
     </label>
   );
   const preset = PRESETS.findIndex((p) => p.baseUrl === tts.baseUrl);
@@ -98,15 +99,23 @@ export default function TtsSettings({ settings, update }: { settings: Settings; 
   const keyOptional = tts.provider === "openai" && /^http:\/\/(localhost|127\.0\.0\.1)/.test(tts.baseUrl);
 
   return (
-    <div className="panel-section tts-settings">
-      <div className="panel-label">{t("tts.title")}</div>
-      <Select value={tts.provider} label={t("tts.title")} options={TTS_PROVIDERS.map((p) => ({ value: p, label: t(PROVIDER_NAMES[p]) }))} onChange={choose} />
-      {!online && <p className="muted small hint">{t("tts.systemHint")}</p>}
+    <section className={`${SECTION} mt-5 border-t border-[var(--line)] pt-4`}>
+      <h3 className="mb-2 text-xs font-semibold text-[var(--muted)]">{t("tts.title")}</h3>
+      <div className="mb-3">
+        <Select
+          full
+          value={tts.provider}
+          label={t("tts.title")}
+          options={TTS_PROVIDERS.map((p) => ({ value: p, label: t(PROVIDER_NAMES[p]) }))}
+          onChange={choose}
+        />
+      </div>
+      {!online && <p className={HINT}>{t("tts.systemHint")}</p>}
       {online && (
         <>
           {tts.provider === "openai" && (
             <>
-              <label className="field">
+              <label className={FIELD}>
                 <span>{t("tts.preset")}</span>
                 <Select
                   full
@@ -132,9 +141,10 @@ export default function TtsSettings({ settings, update }: { settings: Settings; 
           )}
           {tts.provider === "elevenlabs" && field("tts.model", "model", "eleven_multilingual_v2")}
           {field("tts.voice", "voice")}
-          <label className="field">
+          <label className={FIELD}>
             <span>{t(keyLabel)}</span>
             <input
+              className={INPUT}
               type="password"
               value={key}
               autoComplete="off"
@@ -143,15 +153,15 @@ export default function TtsSettings({ settings, update }: { settings: Settings; 
               onBlur={() => saveKey().catch((e) => setMessage({ ok: false, text: errorText(e) }))}
             />
           </label>
-          <p className="muted small hint">{t("tts.cloudHint")}</p>
-          <div className="inline-add form-actions">
-            <button disabled={busy} onClick={listen}>
+          <p className={HINT}>{t("tts.cloudHint")}</p>
+          <div className="mt-3 flex items-center gap-2">
+            <button className={BTN} disabled={busy} onClick={listen}>
               {t("tts.test")}
             </button>
+            {message && <span className={`text-xs ${message.ok ? "ok-text" : "error"}`}>{message.text}</span>}
           </div>
-          {message && <p className={message.ok ? "ok-text small" : "error small"}>{message.text}</p>}
         </>
       )}
-    </div>
+    </section>
   );
 }

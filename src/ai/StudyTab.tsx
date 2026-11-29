@@ -6,6 +6,7 @@ import { api, runAiTask } from "../api";
 import { t } from "../i18n";
 import { Icon } from "../icons";
 import type { Highlight, Location, OpenedBook, QuizQuestion, StudyCard, StudyScope } from "../types";
+import { BTN, BTN_PRIMARY } from "../tw";
 import { useAi } from "./AiContext";
 
 /** Pages taken together when a paged book has no chapters. */
@@ -101,11 +102,16 @@ export default function StudyTab(props: {
 
   return (
     <div className="ai-scroll">
-      <div className="segmented study-source">
-        <button className={source === "here" ? "on" : ""} onClick={() => setSource("here")}>
+      <div className="segmented study-source" role="group">
+        <button aria-pressed={source === "here"} className={source === "here" ? "on" : ""} onClick={() => setSource("here")}>
           {here}
         </button>
-        <button className={source === "highlights" ? "on" : ""} disabled={highlights.length === 0} onClick={() => setSource("highlights")}>
+        <button
+          aria-pressed={source === "highlights"}
+          className={source === "highlights" ? "on" : ""}
+          disabled={highlights.length === 0}
+          onClick={() => setSource("highlights")}
+        >
           {t("study.myHighlights", { n: highlights.length })}
         </button>
       </div>
@@ -116,7 +122,7 @@ export default function StudyTab(props: {
           <span className="muted small">{t("study.makeCardsHint")}</span>
         </button>
         <button className="ai-card" disabled={!!busy} onClick={() => run("quiz")}>
-          <Icon name="message" size={18} />
+          <Icon name="graduationCap" size={18} />
           <span className="ai-card-title">{t("study.quiz")}</span>
           <span className="muted small">{t("study.quizHint")}</span>
         </button>
@@ -124,7 +130,10 @@ export default function StudyTab(props: {
 
       {busy && (
         <div className="study-busy muted small">
-          <span className="ellipsis">{busy.label}</span>
+          <span className="flex min-w-0 items-center gap-1.5">
+            <span className="d-loading d-loading-spinner d-loading-xs shrink-0" />
+            <span className="ellipsis">{busy.label}</span>
+          </span>
           <button className="link-button" onClick={stop}>
             {t("common.stop")}
           </button>
@@ -136,14 +145,19 @@ export default function StudyTab(props: {
         <div className="study-list">
           {cards.map((c, i) => (
             <label key={c.front} className="study-card">
-              <input type="checkbox" checked={c.keep} onChange={(e) => setCards(cards.map((x, k) => (k === i ? { ...x, keep: e.target.checked } : x)))} />
+              <input
+                type="checkbox"
+                className="d-checkbox d-checkbox-sm d-checkbox-primary mt-0.5"
+                checked={c.keep}
+                onChange={(e) => setCards(cards.map((x, k) => (k === i ? { ...x, keep: e.target.checked } : x)))}
+              />
               <span>
                 <strong>{c.front}</strong>
                 <span className="muted">{c.back}</span>
               </span>
             </label>
           ))}
-          <button className="primary" disabled={!cards.some((c) => c.keep)} onClick={save}>
+          <button className={BTN_PRIMARY} disabled={!cards.some((c) => c.keep)} onClick={save}>
             {t("study.saveCards", { n: cards.filter((c) => c.keep).length })}
           </button>
         </div>
@@ -189,7 +203,9 @@ export default function StudyTab(props: {
           {answered === quiz.length && (
             <div className="quiz-score">
               {t("study.score", { right: score, total: quiz.length })}
-              <button onClick={() => run("quiz")}>{t("study.again")}</button>
+              <button className={BTN} onClick={() => run("quiz")}>
+                {t("study.again")}
+              </button>
             </div>
           )}
         </div>

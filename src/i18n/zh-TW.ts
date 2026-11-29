@@ -736,6 +736,14 @@ const zhTW: Messages = {
   "accent.purple": "紫",
   "accent.pink": "粉",
   "accent.graphite": "石墨",
+  "shelf.tools": "學習與探索",
+  "shelf.jumpToInBooks": "查看書內符合（{n} 本）",
+  "reader.focusHint": "已進入專注模式，按 F 或 Esc 退出",
+  "reader.exitFocus": "退出專注",
+  "rs.customize": "更多排版與配色",
+  "settings.unsaved": "有未儲存的變更",
+  "common.confirmDelete": "確定要刪除嗎？此操作無法復原。",
+  "common.search": "搜尋",
 };
 
 export default zhTW;

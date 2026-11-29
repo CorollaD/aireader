@@ -185,7 +185,13 @@ export default function App() {
   const openAiSettings = useCallback(() => setSettingsTab("ai"), []);
 
   // A plain frame in the theme's colours until settings arrive, instead of a blank window.
-  if (!loaded) return <div className="app-loading" aria-busy="true" />;
+  if (!loaded) {
+    return (
+      <div className="app-loading center-msg" aria-busy="true">
+        <span className="d-loading d-loading-spinner d-loading-md text-[var(--muted)]" />
+      </div>
+    );
+  }
   return (
     <SettingsOpener.Provider value={openSettings}>
       <AiProvider openSettings={openAiSettings}>

@@ -5,7 +5,8 @@ import { api, errorText } from "../api";
 import { t } from "../i18n";
 import { Icon } from "../icons";
 import type { OpdsCatalog, OpdsDownload, OpdsEntry, OpdsFeed } from "../types";
-import { Confirm, Modal, Toast } from "../ui";
+import { Confirm, LoadingView, Modal, Toast, isTyping } from "../ui";
+import { BTN, BTN_GHOST, BTN_PRIMARY, FIELD, HINT, INPUT } from "../tw";
 import SourcesDialog from "./SourcesDialog";
 import type { Source } from "./sources";
 import { Select } from "../Select";
@@ -54,9 +55,11 @@ function CatalogDialog(props: { catalog: Partial<OpdsCatalog>; onSave: (c: OpdsC
       onClose={props.onClose}
       footer={
         <>
-          <button onClick={props.onClose}>{t("common.cancel")}</button>
+          <button className={BTN} onClick={props.onClose}>
+            {t("common.cancel")}
+          </button>
           <button
-            className="primary"
+            className={BTN_PRIMARY}
             disabled={!url.trim()}
             onClick={() =>
               props.onSave(
@@ -71,27 +74,28 @@ function CatalogDialog(props: { catalog: Partial<OpdsCatalog>; onSave: (c: OpdsC
       }
     >
       <div className="settings-form">
-        <label className="field">
+        <label className={FIELD}>
           <span>{t("opds.address")}</span>
-          <input value={url} placeholder="http://192.168.1.2:8080/opds" onChange={(e) => setUrl(e.target.value)} />
+          <input className={INPUT} value={url} placeholder="http://192.168.1.2:8080/opds" onChange={(e) => setUrl(e.target.value)} />
         </label>
-        <label className="field">
+        <label className={FIELD}>
           <span>{t("opds.name")}</span>
-          <input value={title} onChange={(e) => setTitle(e.target.value)} />
+          <input className={INPUT} value={title} onChange={(e) => setTitle(e.target.value)} />
         </label>
-        <label className="field">
+        <label className={FIELD}>
           <span>
             {t("opds.username")}
             {t("common.optional")}
           </span>
-          <input value={username} autoComplete="off" onChange={(e) => setUsername(e.target.value)} />
+          <input className={INPUT} value={username} autoComplete="off" onChange={(e) => setUsername(e.target.value)} />
         </label>
-        <label className="field">
+        <label className={FIELD}>
           <span>
             {t("opds.password")}
             {t("common.optional")}
           </span>
           <input
+            className={INPUT}
             type="password"
             autoComplete="off"
             value={password ?? ""}
@@ -100,7 +104,7 @@ function CatalogDialog(props: { catalog: Partial<OpdsCatalog>; onSave: (c: OpdsC
           />
         </label>
         {insecure && <p className="error small">{t("opds.insecure")}</p>}
-        <p className="muted small hint">{t("opds.hint")}</p>
+        <p className={HINT}>{t("opds.hint")}</p>
       </div>
     </Modal>
   );
@@ -266,11 +270,22 @@ export default function OpdsView(props: { onBack: () => void; onOpen: (bookId: s
 
   const catalog = catalogs?.find((c) => c.id === current) ?? null;
   const searchable = !!(crumbs[0]?.feed.search ?? page?.feed.search);
+  const { onBack } = props;
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || isTyping(e) || document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+      if (crumbs.length > 1) setCrumbs((c) => c.slice(0, -1));
+      else onBack();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [crumbs.length, onBack]);
 
   return (
     <div className="review-view">
       <header className="review-head" {...dragRegion}>
-        <button onClick={props.onBack}>
+        <button className="icon-button wide" onClick={props.onBack} title={`${t("reader.backToShelf")} (Esc)`}>
           <Icon name="arrowLeft" size={15} /> {t("reader.shelf")}
         </button>
         <span className="review-title">{t("opds.title")}</span>
@@ -284,45 +299,79 @@ export default function OpdsView(props: { onBack: () => void; onOpen: (bookId: s
               <Icon name="edit" size={15} />
             </button>
             <button className="icon-button" title={t("common.delete")} aria-label={t("common.delete")} onClick={() => setRemoving(true)}>
-              <Icon name="close" size={15} />
+              <Icon name="trash" size={15} />
             </button>
           </>
         )}
-        <button onClick={() => setSources(true)}>
+        <button className={`${BTN_GHOST} font-medium text-[var(--muted)] hover:text-[var(--fg)]`} onClick={() => setSources(true)}>
           <Icon name="library" size={14} /> {t("opds.sources")}
         </button>
-        <button onClick={() => setDialog({})}>
+        <button className={`${BTN_GHOST} font-medium text-[var(--muted)] hover:text-[var(--fg)]`} onClick={() => setDialog({})}>
           <Icon name="plus" size={14} /> {t("opds.add")}
         </button>
       </header>
 
       <div className="opds-page">
+        {catalogs === null && <LoadingView label={t("common.loading")} />}
         {catalogs?.length === 0 && (
           <div className="review-done">
             <div className="ai-welcome-title">{t("opds.emptyTitle")}</div>
             <p className="muted small">{t("opds.emptyHint")}</p>
-            <button className="primary" onClick={() => setSources(true)}>
+            <button className={BTN_PRIMARY} onClick={() => setSources(true)}>
               {t("opds.sources")}
             </button>
           </div>
         )}
         {crumbs.length > 0 && (
-          <div className="opds-bar">
+          <div className="opds-bar flex-wrap">
             {crumbs.length > 1 && (
               <button className="icon-button" title={t("reader.back")} aria-label={t("reader.back")} onClick={() => setCrumbs((c) => c.slice(0, -1))}>
                 <Icon name="arrowLeft" size={15} />
               </button>
             )}
-            <span className="review-title ellipsis">{page?.title}</span>
-            <span className="spacer" />
+            <nav className="flex min-w-0 flex-1 flex-wrap items-center gap-1 text-[13px]" aria-label="Breadcrumb">
+              {crumbs.map((c, idx) => (
+                <span key={`${c.title}-${idx}`} className="flex min-w-0 items-center gap-1">
+                  {idx > 0 && <Icon name="chevronRight" size={12} className="shrink-0 text-[var(--faint)]" />}
+                  {idx < crumbs.length - 1 ? (
+                    <button
+                      className="tw max-w-44 truncate rounded px-1 py-0.5 text-[var(--muted)] hover:bg-[var(--hover)] hover:text-[var(--fg)]"
+                      onClick={() => setCrumbs((list) => list.slice(0, idx + 1))}
+                    >
+                      {c.title}
+                    </button>
+                  ) : (
+                    <span className="review-title truncate">{c.title}</span>
+                  )}
+                </span>
+              ))}
+            </nav>
             {searchable && (
-              <input
-                className="opds-search"
-                placeholder={t("opds.search")}
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && search()}
-              />
+              <div className="flex items-center gap-1.5">
+                <label className="d-input d-input-sm flex w-56 items-center gap-1.5 max-sm:w-44">
+                  <Icon name="search" size={13} className="text-[var(--muted)]" />
+                  <input
+                    className="tw min-w-0 flex-1"
+                    placeholder={t("opds.search")}
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    onKeyDown={(e) => e.key === "Enter" && search()}
+                  />
+                  {query && (
+                    <button
+                      type="button"
+                      className="d-btn d-btn-ghost d-btn-xs d-btn-circle -mr-1 h-5 min-h-0 w-5 text-[var(--muted)]"
+                      aria-label={t("common.clear")}
+                      onClick={() => setQuery("")}
+                    >
+                      <Icon name="close" size={12} />
+                    </button>
+                  )}
+                </label>
+                <button className={BTN} disabled={busy || !query.trim()} onClick={search}>
+                  {t("common.search")}
+                </button>
+              </div>
             )}
           </div>
         )}
@@ -334,9 +383,9 @@ export default function OpdsView(props: { onBack: () => void; onOpen: (bookId: s
           page?.feed.entries.map((entry, i) => (
             <EntryRow key={entry.id || i} entry={entry} catalogId={current} onFollow={follow} onDownload={download} onOpen={props.onOpen} />
           ))}
-        {busy && <div className="center-msg muted">{t("common.loading")}</div>}
+        {busy && <LoadingView label={t("common.loading")} />}
         {page?.feed.next && !busy && (
-          <button className="opds-more" onClick={more}>
+          <button className={`opds-more ${BTN}`} onClick={more}>
             {t("opds.more")}
           </button>
         )}

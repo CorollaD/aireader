@@ -7,7 +7,8 @@ import { t } from "../i18n";
 import { Icon } from "../icons";
 import type { Settings } from "../settings";
 import type { DailyHighlight, Location } from "../types";
-import { Toast, isTyping } from "../ui";
+import { LoadingView, Toast, isTyping } from "../ui";
+import { BTN, BTN_PRIMARY } from "../tw";
 import { startOfToday } from "./intervals";
 import LookupDialog from "./LookupDialog";
 
@@ -45,7 +46,7 @@ export default function DailyHighlights(props: { settings: Settings; onOpen: (bo
     return () => window.removeEventListener("keydown", onKey);
   });
 
-  if (!list) return <div className="center-msg muted">{t("common.loading")}</div>;
+  if (!list) return <LoadingView label={t("common.loading")} />;
   if (!current) {
     return (
       <div className="review-done">
@@ -72,9 +73,13 @@ export default function DailyHighlights(props: { settings: Settings; onOpen: (bo
         </div>
       </article>
       <div className="review-answers">
-        <button onClick={() => next(false)}>{t("daily.dismiss")}</button>
-        <button onClick={() => setCard(current)}>{t("daily.makeCard")}</button>
-        <button className="primary" onClick={() => next(true)}>
+        <button className={BTN} onClick={() => next(false)}>
+          {t("daily.dismiss")}
+        </button>
+        <button className={BTN} onClick={() => setCard(current)}>
+          {t("daily.makeCard")}
+        </button>
+        <button className={BTN_PRIMARY} onClick={() => next(true)}>
           {t("daily.keep")}
         </button>
       </div>

@@ -11,6 +11,7 @@ import type { Settings } from "../settings";
 import { speakOnce } from "../reader/useSpeech";
 import type { Card, Definition, Location } from "../types";
 import { Modal } from "../ui";
+import { BTN, BTN_PRIMARY, INPUT, TEXTAREA } from "../tw";
 
 /** The longest text worth looking up in a dictionary. */
 const MAX_WORD = 30;
@@ -116,8 +117,10 @@ export default function LookupDialog(props: {
       onClose={close}
       footer={
         <>
-          <button onClick={close}>{t("common.cancel")}</button>
-          <button className="primary" disabled={!front.trim() || !!asking} onClick={save}>
+          <button className={BTN} onClick={close}>
+            {t("common.cancel")}
+          </button>
+          <button className={BTN_PRIMARY} disabled={!front.trim() || !!asking} onClick={save}>
             {existing ? t("common.save") : t("cards.add")}
           </button>
         </>
@@ -125,7 +128,7 @@ export default function LookupDialog(props: {
     >
       <div className="lookup">
         <div className="lookup-word">
-          <input value={front} aria-label={t("cards.front")} onChange={(e) => setFront(e.target.value)} />
+          <input className={`${INPUT} text-[15px] font-semibold`} value={front} aria-label={t("cards.front")} onChange={(e) => setFront(e.target.value)} />
           <button className="icon-button" title={t("cards.speak")} aria-label={t("cards.speak")} onClick={() => speakOnce(front, settings).catch(() => {})}>
             <Icon name="volume" size={16} />
           </button>
@@ -136,6 +139,7 @@ export default function LookupDialog(props: {
             {definitions.map((d) => (
               <button
                 key={d.dictionary}
+                className={BTN}
                 onClick={() => {
                   edited.current = true;
                   setBack(d.text);
@@ -147,7 +151,7 @@ export default function LookupDialog(props: {
           </div>
         )}
         <textarea
-          className="note-text"
+          className={`${TEXTAREA} min-h-[110px]`}
           value={back}
           placeholder={definitions === null ? t("common.loading") : t("cards.backPlaceholder")}
           aria-label={t("cards.back")}
@@ -158,7 +162,7 @@ export default function LookupDialog(props: {
         />
         <div className="lookup-foot">
           {ai.ready && (
-            <button disabled={!!asking} onClick={askAi}>
+            <button className={BTN} disabled={!!asking} onClick={askAi}>
               <Icon name="sparkles" size={14} /> {asking ? t("cards.asking") : t("cards.askAi")}
             </button>
           )}

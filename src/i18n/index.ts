@@ -46,6 +46,7 @@ const DICTS: Record<Lang, Messages> = {
 
 /** The best supported language for the system's preferred languages. */
 export function systemLanguage(): Lang {
+  if (typeof navigator === "undefined") return "en";
   for (const tag of navigator.languages?.length ? navigator.languages : [navigator.language]) {
     const lower = tag.toLowerCase();
     if (lower.startsWith("zh")) {

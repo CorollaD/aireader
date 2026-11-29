@@ -5,6 +5,7 @@ import { api, errorText, type CitationFormat } from "../api";
 import { t } from "../i18n";
 import { Modal } from "../ui";
 import { Select } from "../Select";
+import { BTN, BTN_PRIMARY, FIELD, HINT } from "../tw";
 
 const FORMATS: { key: CitationFormat; label: string }[] = [
   { key: "gbt7714", label: "GB/T 7714" },
@@ -68,10 +69,10 @@ export default function CiteDialog(props: { ids: string[]; onClose: () => void }
 
   const footer = (
     <>
-      <button onClick={save} disabled={!text}>
+      <button className={BTN} onClick={save} disabled={!text}>
         {t("cite.save")}
       </button>
-      <button className="primary" onClick={copy} disabled={!text}>
+      <button className={BTN_PRIMARY} onClick={copy} disabled={!text}>
         {t("common.copy")}
       </button>
     </>
@@ -79,13 +80,13 @@ export default function CiteDialog(props: { ids: string[]; onClose: () => void }
 
   return (
     <Modal title={t("cite.title", { n: ids.length })} width={600} onClose={props.onClose} footer={footer}>
-      <label className="field">
+      <label className={FIELD}>
         <span>{t("export.format")}</span>
         <Select full value={format} label={t("export.format")} options={FORMATS.map((f) => ({ value: f.key, label: f.label }))} onChange={choose} />
       </label>
       <textarea className="cite-text" readOnly value={text} rows={9} aria-label={t("cite.title", { n: ids.length })} />
-      <p className="muted small hint">{t("cite.hint")}</p>
-      {note && <p className={note.ok ? "ok-text small" : "error small"}>{note.text}</p>}
+      <p className={HINT}>{t("cite.hint")}</p>
+      {note && <p className={`mt-1.5 text-xs ${note.ok ? "ok-text" : "error"}`}>{note.text}</p>}
     </Modal>
   );
 }

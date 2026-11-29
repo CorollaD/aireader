@@ -1,9 +1,10 @@
 // Results of searching inside every book on the shelf, under the title matches.
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { api } from "../api";
 import { t } from "../i18n";
+import { highlightMatches } from "../ui";
 import { describeHit } from "./searchText";
 import type { Book, IndexProgress, LibraryHits, Location } from "../types";
 import { Cover } from "./BookCard";
@@ -11,19 +12,11 @@ import { Cover } from "./BookCard";
 /** Waits this long after typing before searching. */
 const DEBOUNCE_MS = 250;
 
-/** `text` with the words of `query` marked. */
-function marked(text: string, query: string): ReactNode[] {
-  const words = query.split(/\s+/).filter(Boolean);
-  if (!words.length) return [text];
-  const pattern = new RegExp(`(${words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`, "gi");
-  return text.split(pattern).map((part, i) => (i % 2 ? <mark key={i}>{part}</mark> : part));
-}
-
 export default function LibrarySearch(props: {
   query: string;
   books: Book[];
   onOpen: (book: Book, location: Location) => void;
-  onResults: (found: boolean) => void;
+  onResults: (count: number) => void;
 }) {
   const { query, onResults } = props;
   const [results, setResults] = useState<LibraryHits[]>([]);
@@ -33,7 +26,7 @@ export default function LibrarySearch(props: {
     const q = query.trim();
     if (!q) {
       setResults([]);
-      onResults(false);
+      onResults(0);
       return;
     }
     let alive = true;
@@ -43,7 +36,7 @@ export default function LibrarySearch(props: {
         .then((r) => {
           if (!alive) return;
           setResults(r);
-          onResults(r.length > 0);
+          onResults(r.length);
         })
         .catch(() => {});
     }, DEBOUNCE_MS);
@@ -70,7 +63,7 @@ export default function LibrarySearch(props: {
     return book ? [{ book, hits: r.hits }] : [];
   });
   return (
-    <section className="mt-8 border-t border-[var(--line)] pt-4">
+    <section id="library-search-results" className="mt-8 border-t border-[var(--line)] pt-4">
       {shown.length > 0 && (
         <h3 className="mb-3 text-[11px] font-semibold tracking-wide text-[var(--faint)] uppercase">{t("shelf.inBooks", { n: shown.length })}</h3>
       )}
@@ -104,7 +97,7 @@ export default function LibrarySearch(props: {
                 onClick={() => props.onOpen(book, h.location)}
               >
                 <span className="text-xs text-[var(--muted)]">{describeHit(h)}</span>
-                <span>{marked(h.snippet, query)}</span>
+                <span>{highlightMatches(h.snippet, query)}</span>
               </button>
             ))}
           </div>

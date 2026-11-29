@@ -744,6 +744,14 @@ const ko: Messages = {
   "accent.purple": "보라",
   "accent.pink": "분홍",
   "accent.graphite": "그래파이트",
+  "shelf.tools": "학습 및 탐색",
+  "shelf.jumpToInBooks": "{n}권의 본문에서 일치",
+  "reader.focusHint": "집중 모드 — F 또는 Esc 키로 종료",
+  "reader.exitFocus": "집중 종료",
+  "rs.customize": "색상 및 타이포그래피 상세",
+  "settings.unsaved": "저장되지 않은 변경 사항",
+  "common.confirmDelete": "삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다.",
+  "common.search": "검색",
 };
 
 export default ko;

@@ -16,6 +16,7 @@ import { shortcuts } from "./reader/shortcuts";
 import { ACCENTS, isDarkTheme, UI_SCALES, type Settings, type UiTheme } from "./settings";
 import { Modal } from "./ui";
 import { Select } from "./Select";
+import { BTN } from "./tw";
 import { getVersion } from "@tauri-apps/api/app";
 import TtsSettings from "./reader/TtsSettings";
 
@@ -52,16 +53,25 @@ export default function SettingsDialog(props: {
 }) {
   const { settings, update, tab } = props;
   const ai = useAi();
+  const [dirty, setDirty] = useState<Partial<Record<SettingsTab, boolean>>>({});
   const system = LANGUAGES.find((l) => l.code === systemLanguage())!;
+  const markDirty = (k: SettingsTab) => (v: boolean) => setDirty((d) => (d[k] === v ? d : { ...d, [k]: v }));
 
   return (
     <Modal title={t("settings.title")} width={680} onClose={props.onClose}>
       <div className="settings-dialog">
-        <nav className="settings-tabs">
+        <nav className="settings-tabs" role="tablist" aria-label={t("settings.title")}>
           {TABS.map((tb) => (
-            <button key={tb.key} className={`side-item${tab === tb.key ? " active" : ""}`} onClick={() => props.onTab(tb.key)}>
+            <button
+              key={tb.key}
+              role="tab"
+              aria-selected={tab === tb.key}
+              className={`side-item${tab === tb.key ? " active" : ""}`}
+              onClick={() => props.onTab(tb.key)}
+            >
               <Icon name={tb.icon} />
-              <span className="ellipsis">{tb.label()}</span>
+              <span className="ellipsis grow">{tb.label()}</span>
+              {dirty[tb.key] && <span className="d-status d-status-warning shrink-0" title={t("settings.unsaved")} aria-label={t("settings.unsaved")} />}
             </button>
           ))}
         </nav>
@@ -122,9 +132,14 @@ export default function SettingsDialog(props: {
               </div>
               <div className="panel-section">
                 <div className="panel-label">{t("settings.uiScale")}</div>
-                <div className="segmented">
+                <div className="segmented" role="group" aria-label={t("settings.uiScale")}>
                   {UI_SCALES.map((u) => (
-                    <button key={u.value} className={settings.uiScale === u.value ? "on" : ""} onClick={() => update({ uiScale: u.value })}>
+                    <button
+                      key={u.value}
+                      aria-pressed={settings.uiScale === u.value}
+                      className={settings.uiScale === u.value ? "on" : ""}
+                      onClick={() => update({ uiScale: u.value })}
+                    >
                       {t(u.label)}
                     </button>
                   ))}
@@ -146,8 +161,8 @@ export default function SettingsDialog(props: {
             </>
           )}
           {tab === "dictionary" && <DictionarySettings />}
-          {tab === "sync" && <SyncSettings />}
-          {tab === "ai" && ai.status && <AiSettingsForm status={ai.status} onSaved={ai.setStatus} />}
+          {tab === "sync" && <SyncSettings onDirtyChange={markDirty("sync")} />}
+          {tab === "ai" && ai.status && <AiSettingsForm status={ai.status} onSaved={ai.setStatus} onDirtyChange={markDirty("ai")} />}
           {tab === "shortcuts" && (
             <div className="shortcuts">
               {shortcuts().map((g) => (
@@ -189,10 +204,10 @@ function Backup() {
     <div className="panel-section">
       <div className="panel-label">{t("settings.backup")}</div>
       <div className="inline-add">
-        <button disabled={busy} onClick={() => run(false)}>
+        <button className={BTN} disabled={busy} onClick={() => run(false)}>
           {t("settings.backupData")}
         </button>
-        <button disabled={busy} onClick={() => run(true)}>
+        <button className={BTN} disabled={busy} onClick={() => run(true)}>
           {t("settings.backupAll")}
         </button>
       </div>

@@ -754,6 +754,14 @@ const de: Messages = {
   "accent.purple": "Lila",
   "accent.pink": "Pink",
   "accent.graphite": "Graphit",
+  "shelf.tools": "Lernen & Entdecken",
+  "shelf.jumpToInBooks": "Treffer in {n} Büchern",
+  "reader.focusHint": "Fokusmodus — mit F oder Esc beenden",
+  "reader.exitFocus": "Fokus beenden",
+  "rs.customize": "Weitere Farben & Typografie",
+  "settings.unsaved": "Ungespeicherte Änderungen",
+  "common.confirmDelete": "Dieses Element löschen? Dies kann nicht rückgängig gemacht werden.",
+  "common.search": "Suchen",
 };
 
 export default de;

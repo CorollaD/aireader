@@ -750,6 +750,14 @@ const pt: Messages = {
   "accent.purple": "Roxo",
   "accent.pink": "Rosa",
   "accent.graphite": "Grafite",
+  "shelf.tools": "Estudo e descoberta",
+  "shelf.jumpToInBooks": "Correspondências em {n} livros",
+  "reader.focusHint": "Modo foco — pressione F ou Esc para sair",
+  "reader.exitFocus": "Sair do foco",
+  "rs.customize": "Mais cores e tipografia",
+  "settings.unsaved": "Alterações não salvas",
+  "common.confirmDelete": "Excluir este item? Esta ação não pode ser desfeita.",
+  "common.search": "Pesquisar",
 };
 
 export default pt;

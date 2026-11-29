@@ -736,6 +736,14 @@ const zhCN = {
   "accent.purple": "紫",
   "accent.pink": "粉",
   "accent.graphite": "石墨",
+  "shelf.tools": "学习与发现",
+  "shelf.jumpToInBooks": "查看书内匹配（{n} 本）",
+  "reader.focusHint": "已进入专注模式，按 F 或 Esc 退出",
+  "reader.exitFocus": "退出专注",
+  "rs.customize": "更多排版与配色",
+  "settings.unsaved": "有未保存的更改",
+  "common.confirmDelete": "确定要删除吗？此操作无法撤销。",
+  "common.search": "搜索",
 };
 
 export default zhCN;

@@ -6,6 +6,8 @@ import type { BookNote, Bookmark, Card, Highlight, Location, OpenedBook } from "
 import Markdown from "../ai/Markdown";
 import { formatDate, t } from "../i18n";
 import { Icon, type IconName } from "../icons";
+import { Confirm } from "../ui";
+import { BTN, BTN_PRIMARY, INPUT, TEXTAREA } from "../tw";
 import { MOD } from "./shortcuts";
 import { atOrBefore } from "./locations";
 
@@ -92,6 +94,7 @@ export default function Sidebar(props: Props) {
 }
 
 function Cards(props: Props) {
+  const [confirming, setConfirming] = useState<Card | null>(null);
   if (props.cards.length === 0) return <div className="side-empty muted small">{t("side.noCards")}</div>;
   return (
     <>
@@ -105,6 +108,7 @@ function Cards(props: Props) {
               <button
                 className="icon"
                 title={t("cards.edit")}
+                aria-label={t("cards.edit")}
                 onClick={(e) => {
                   e.stopPropagation();
                   props.onEditCard(c);
@@ -113,25 +117,37 @@ function Cards(props: Props) {
                 <Icon name="edit" size={14} />
               </button>
               <button
-                className="icon"
+                className="icon danger"
                 title={t("common.delete")}
+                aria-label={t("common.delete")}
                 onClick={(e) => {
                   e.stopPropagation();
-                  props.onDeleteCard(c);
+                  setConfirming(c);
                 }}
               >
-                <Icon name="close" size={14} />
+                <Icon name="trash" size={14} />
               </button>
             </span>
           </div>
         </div>
       ))}
+      {confirming && (
+        <Confirm
+          title={t("common.delete")}
+          danger
+          confirmText={t("common.delete")}
+          message={<p>{t("common.confirmDelete")}</p>}
+          onConfirm={() => props.onDeleteCard(confirming)}
+          onClose={() => setConfirming(null)}
+        />
+      )}
     </>
   );
 }
 
 function Bookmarks(props: Props) {
   const [editing, setEditing] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState<Bookmark | null>(null);
   const sorted = [...props.bookmarks].sort((a, b) => (atOrBefore(a.location, b.location) ? -1 : 1));
   if (sorted.length === 0) return <div className="side-empty muted small">{t("side.noBookmarks", { key: `${MOD}+D` })}</div>;
   return (
@@ -140,7 +156,7 @@ function Bookmarks(props: Props) {
         <div key={b.id} className="side-entry" onClick={() => editing !== b.id && props.onNavigate(b.location)}>
           {editing === b.id ? (
             <input
-              className="full"
+              className={INPUT}
               autoFocus
               defaultValue={b.title}
               onClick={(e) => e.stopPropagation()}
@@ -163,6 +179,7 @@ function Bookmarks(props: Props) {
               <button
                 className="icon"
                 title={t("common.rename")}
+                aria-label={t("common.rename")}
                 onClick={(e) => {
                   e.stopPropagation();
                   setEditing(b.id);
@@ -171,25 +188,37 @@ function Bookmarks(props: Props) {
                 <Icon name="edit" size={14} />
               </button>
               <button
-                className="icon"
+                className="icon danger"
                 title={t("side.deleteBookmark")}
+                aria-label={t("side.deleteBookmark")}
                 onClick={(e) => {
                   e.stopPropagation();
-                  props.onRemoveBookmark(b.id);
+                  setConfirming(b);
                 }}
               >
-                <Icon name="close" size={14} />
+                <Icon name="trash" size={14} />
               </button>
             </span>
           </div>
         </div>
       ))}
+      {confirming && (
+        <Confirm
+          title={t("side.deleteBookmark")}
+          danger
+          confirmText={t("common.delete")}
+          message={<p>{t("common.confirmDelete")}</p>}
+          onConfirm={() => props.onRemoveBookmark(confirming.id)}
+          onClose={() => setConfirming(null)}
+        />
+      )}
     </>
   );
 }
 
 function Notes(props: Props) {
   const { book } = props;
+  const [confirmHl, setConfirmHl] = useState<Highlight | null>(null);
   const flow = book.kind === "flow";
   const sorted = [...props.highlights].sort((a, b) => a.chapter - b.chapter || a.startBlock - b.startBlock || a.start - b.start);
   const counts = [
@@ -200,7 +229,7 @@ function Notes(props: Props) {
     <>
       <div className="notes-head">
         <span className="muted small">{counts.join(" · ")}</span>
-        <button disabled={sorted.length === 0 && props.notes.length === 0} onClick={props.onExport} title={t("side.exportTitle")}>
+        <button className={BTN} disabled={sorted.length === 0 && props.notes.length === 0} onClick={props.onExport} title={t("side.exportTitle")}>
           {t("side.export")}
         </button>
       </div>
@@ -226,6 +255,7 @@ function Notes(props: Props) {
                 <button
                   className="icon"
                   title={t("daily.makeCard")}
+                  aria-label={t("daily.makeCard")}
                   onClick={(e) => {
                     e.stopPropagation();
                     props.onCardFromHighlight(h);
@@ -236,6 +266,7 @@ function Notes(props: Props) {
                 <button
                   className="icon"
                   title={t("side.editNote")}
+                  aria-label={t("side.editNote")}
                   onClick={(e) => {
                     e.stopPropagation();
                     props.onEditNote(h.id);
@@ -244,20 +275,31 @@ function Notes(props: Props) {
                   <Icon name="edit" size={14} />
                 </button>
                 <button
-                  className="icon"
+                  className="icon danger"
                   title={t("side.deleteHighlight")}
+                  aria-label={t("side.deleteHighlight")}
                   onClick={(e) => {
                     e.stopPropagation();
-                    props.onRemoveHighlight(h.id);
+                    setConfirmHl(h);
                   }}
                 >
-                  <Icon name="close" size={14} />
+                  <Icon name="trash" size={14} />
                 </button>
               </span>
             </div>
           </div>
         </div>
       ))}
+      {confirmHl && (
+        <Confirm
+          title={t("side.deleteHighlight")}
+          danger
+          confirmText={t("common.delete")}
+          message={<p>{t("common.confirmDelete")}</p>}
+          onConfirm={() => props.onRemoveHighlight(confirmHl.id)}
+          onClose={() => setConfirmHl(null)}
+        />
+      )}
     </>
   );
 }
@@ -268,6 +310,7 @@ function BookNoteEntry(props: { note: BookNote; onUpdate: (id: string, patch: Pi
   const [open, setOpen] = useState(false);
   const [clipped, setClipped] = useState(false);
   const [draft, setDraft] = useState<{ title: string; text: string } | null>(null);
+  const [confirming, setConfirming] = useState(false);
   const body = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const el = body.current;
@@ -280,9 +323,9 @@ function BookNoteEntry(props: { note: BookNote; onUpdate: (id: string, patch: Pi
     };
     return (
       <div className="side-entry book-note editing">
-        <input className="full" value={draft.title} placeholder={t("side.noteTitle")} onChange={(e) => setDraft({ ...draft, title: e.target.value })} />
+        <input className={INPUT} value={draft.title} placeholder={t("side.noteTitle")} onChange={(e) => setDraft({ ...draft, title: e.target.value })} />
         <textarea
-          className="full"
+          className={TEXTAREA}
           autoFocus
           rows={8}
           value={draft.text}
@@ -293,8 +336,10 @@ function BookNoteEntry(props: { note: BookNote; onUpdate: (id: string, patch: Pi
           }}
         />
         <div className="form-actions inline-add">
-          <button onClick={() => setDraft(null)}>{t("common.cancel")}</button>
-          <button className="primary" disabled={!draft.text.trim()} onClick={save}>
+          <button className={BTN} onClick={() => setDraft(null)}>
+            {t("common.cancel")}
+          </button>
+          <button className={BTN_PRIMARY} disabled={!draft.text.trim()} onClick={save}>
             {t("common.save")}
           </button>
         </div>
@@ -302,41 +347,55 @@ function BookNoteEntry(props: { note: BookNote; onUpdate: (id: string, patch: Pi
     );
   }
   return (
-    <div
-      className={`side-entry book-note${open ? " open" : ""}${clipped ? " clipped" : ""}`}
-      onClick={() => clipped && setOpen((o) => !o)}
-      title={clipped && !open ? t("side.expandNote") : undefined}
-    >
-      {note.title && <div className="entry-title">{note.title}</div>}
-      <div className="book-note-text" ref={body}>
-        <Markdown text={note.text} />
+    <>
+      <div
+        className={`side-entry book-note${open ? " open" : ""}${clipped ? " clipped" : ""}`}
+        onClick={() => clipped && setOpen((o) => !o)}
+        title={clipped && !open ? t("side.expandNote") : undefined}
+      >
+        {note.title && <div className="entry-title">{note.title}</div>}
+        <div className="book-note-text" ref={body}>
+          <Markdown text={note.text} />
+        </div>
+        <div className="entry-meta">
+          <span>{formatDate(note.updated)}</span>
+          <span className="entry-actions">
+            <button
+              className="icon"
+              title={t("side.editNote")}
+              aria-label={t("side.editNote")}
+              onClick={(e) => {
+                e.stopPropagation();
+                setDraft({ title: note.title, text: note.text });
+              }}
+            >
+              <Icon name="edit" size={14} />
+            </button>
+            <button
+              className="icon danger"
+              title={t("side.deleteNote")}
+              aria-label={t("side.deleteNote")}
+              onClick={(e) => {
+                e.stopPropagation();
+                setConfirming(true);
+              }}
+            >
+              <Icon name="trash" size={14} />
+            </button>
+          </span>
+        </div>
       </div>
-      <div className="entry-meta">
-        <span>{formatDate(note.updated)}</span>
-        <span className="entry-actions">
-          <button
-            className="icon"
-            title={t("side.editNote")}
-            onClick={(e) => {
-              e.stopPropagation();
-              setDraft({ title: note.title, text: note.text });
-            }}
-          >
-            <Icon name="edit" size={14} />
-          </button>
-          <button
-            className="icon"
-            title={t("side.deleteNote")}
-            onClick={(e) => {
-              e.stopPropagation();
-              props.onRemove(note.id);
-            }}
-          >
-            <Icon name="close" size={14} />
-          </button>
-        </span>
-      </div>
-    </div>
+      {confirming && (
+        <Confirm
+          title={t("side.deleteNote")}
+          danger
+          confirmText={t("common.delete")}
+          message={<p>{t("common.confirmDelete")}</p>}
+          onConfirm={() => props.onRemove(note.id)}
+          onClose={() => setConfirming(false)}
+        />
+      )}
+    </>
   );
 }
 
@@ -411,10 +470,10 @@ function TocTree(props: { bookId: string; toc: TocEntry[]; current: number; onNa
     <>
       {parents.length > 0 && (
         <div className="toc-tools">
-          <button className="link-button" onClick={() => change(new Set())}>
+          <button className="link-button quiet" onClick={() => change(new Set())}>
             {t("side.expandAll")}
           </button>
-          <button className="link-button" onClick={() => change(new Set(parents))}>
+          <button className="link-button quiet" onClick={() => change(new Set(parents))}>
             {t("side.collapseAll")}
           </button>
         </div>

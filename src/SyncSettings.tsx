@@ -6,10 +6,11 @@ import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { api, errorText } from "./api";
 import { formatDateTime, t } from "./i18n";
 import type { ServerInfo, SyncConfig, SyncStatus } from "./types";
+import { BTN, BTN_PRIMARY, FIELD, HINT, INPUT } from "./tw";
 
 const BLANK: SyncConfig = { backend: "", url: "", username: "", folder: "", files: false };
 
-export default function SyncSettings() {
+export default function SyncSettings(props: { onDirtyChange?: (dirty: boolean) => void } = {}) {
   const [status, setStatus] = useState<SyncStatus | null>(null);
   const [form, setForm] = useState<SyncConfig>(BLANK);
   const [password, setPassword] = useState("");
@@ -121,9 +122,15 @@ export default function SyncSettings() {
     if (typeof folder === "string") patch({ folder });
   };
 
+  const changed = status ? JSON.stringify(status.config) !== JSON.stringify(cleaned()) || password !== "" : false;
+  const { onDirtyChange } = props;
+  useEffect(() => {
+    onDirtyChange?.(changed);
+  }, [changed, onDirtyChange]);
+  useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
+
   if (!status) return null;
   const saved = status.config;
-  const changed = JSON.stringify(saved) !== JSON.stringify(cleaned()) || password !== "";
   const samePassword = status.hasPassword && saved.url === form.url.trim() && saved.username === form.username.trim();
   // Signed in to the server this form shows: then only the options can change.
   const signedIn = form.backend === "server" && status.signedIn && saved.backend === "server";
@@ -170,7 +177,7 @@ export default function SyncSettings() {
               <div>{t("sync.signedInAs", { name: saved.username })}</div>
               <div className="muted small ellipsis">{saved.url}</div>
             </div>
-            <button disabled={busy} onClick={signOut}>
+            <button className={BTN} disabled={busy} onClick={signOut}>
               {t("sync.signOut")}
             </button>
           </div>
@@ -179,25 +186,26 @@ export default function SyncSettings() {
 
       {form.backend === "server" && !signedIn && (
         <div className="panel-section">
-          <label className="field">
+          <label className={FIELD}>
             <span>{t("sync.url")}</span>
-            <input value={form.url} placeholder="https://sync.example.com" onChange={(e) => patch({ url: e.target.value })} />
+            <input className={INPUT} value={form.url} placeholder="https://sync.example.com" onChange={(e) => patch({ url: e.target.value })} />
           </label>
-          <div className="segmented account-mode">
-            <button className={registering ? "" : "on"} onClick={() => (setRegistering(false), setMessage(null))}>
+          <div className="segmented account-mode" role="group">
+            <button aria-pressed={!registering} className={registering ? "" : "on"} onClick={() => (setRegistering(false), setMessage(null))}>
               {t("sync.signIn")}
             </button>
-            <button className={registering ? "on" : ""} onClick={() => (setRegistering(true), setMessage(null))}>
+            <button aria-pressed={registering} className={registering ? "on" : ""} onClick={() => (setRegistering(true), setMessage(null))}>
               {t("sync.register")}
             </button>
           </div>
-          <label className="field">
+          <label className={FIELD}>
             <span>{t("sync.username")}</span>
-            <input value={form.username} autoComplete="username" onChange={(e) => patch({ username: e.target.value })} />
+            <input className={INPUT} value={form.username} autoComplete="username" onChange={(e) => patch({ username: e.target.value })} />
           </label>
-          <label className="field">
+          <label className={FIELD}>
             <span>{t("sync.password")}</span>
             <input
+              className={INPUT}
               type="password"
               value={password}
               autoComplete={registering ? "new-password" : "current-password"}
@@ -206,9 +214,10 @@ export default function SyncSettings() {
             />
           </label>
           {registering && (
-            <label className="field">
+            <label className={FIELD}>
               <span>{t("sync.confirmPassword")}</span>
               <input
+                className={INPUT}
                 type="password"
                 value={confirm}
                 autoComplete="new-password"
@@ -218,31 +227,32 @@ export default function SyncSettings() {
             </label>
           )}
           {registerProblem && <p className="error small">{registerProblem}</p>}
-          <p className="muted small hint">{t("sync.serverHint")}</p>
-          <p className="muted small hint">{t("sync.serverPasswordHint")}</p>
+          <p className={HINT}>{t("sync.serverHint")}</p>
+          <p className={HINT}>{t("sync.serverPasswordHint")}</p>
           {form.url.trim().startsWith("http://") && <p className="error small">{t("sync.insecure")}</p>}
-          <div className="inline-add form-actions">
-            <button className="primary" disabled={busy || !canSubmit} onClick={() => signIn(registering)}>
+          <div className="mt-3 flex items-center gap-2">
+            <button className={BTN_PRIMARY} disabled={busy || !canSubmit} onClick={() => signIn(registering)}>
               {registering ? t("sync.registerAndSignIn") : t("sync.signIn")}
             </button>
           </div>
-          {message && <p className={message.ok ? "ok-text small" : "error small"}>{message.text}</p>}
+          {message && <p className={`mt-2 text-xs ${message.ok ? "ok-text" : "error"}`}>{message.text}</p>}
         </div>
       )}
 
       {form.backend === "webdav" && (
         <div className="panel-section">
-          <label className="field">
+          <label className={FIELD}>
             <span>{t("sync.url")}</span>
-            <input value={form.url} placeholder="https://dav.jianguoyun.com/dav/" onChange={(e) => patch({ url: e.target.value })} />
+            <input className={INPUT} value={form.url} placeholder="https://dav.jianguoyun.com/dav/" onChange={(e) => patch({ url: e.target.value })} />
           </label>
-          <label className="field">
+          <label className={FIELD}>
             <span>{t("sync.username")}</span>
-            <input value={form.username} autoComplete="off" onChange={(e) => patch({ username: e.target.value })} />
+            <input className={INPUT} value={form.username} autoComplete="off" onChange={(e) => patch({ username: e.target.value })} />
           </label>
-          <label className="field">
+          <label className={FIELD}>
             <span>{t("sync.password")}</span>
             <input
+              className={INPUT}
               type="password"
               value={password}
               autoComplete="off"
@@ -250,7 +260,7 @@ export default function SyncSettings() {
               onChange={(e) => (setPassword(e.target.value), setMessage(null))}
             />
           </label>
-          <p className="muted small hint">{t("sync.passwordHint")}</p>
+          <p className={HINT}>{t("sync.passwordHint")}</p>
           {form.url.trim().startsWith("http://") && <p className="error small">{t("sync.insecure")}</p>}
         </div>
       )}
@@ -258,48 +268,59 @@ export default function SyncSettings() {
       {form.backend === "folder" && (
         <div className="panel-section">
           <div className="panel-label">{t("sync.chosenFolder")}</div>
-          <div className="inline-add">
-            <span className="ellipsis grow small">{form.folder || t("sync.noFolder")}</span>
-            <button onClick={chooseFolder}>{t("sync.chooseFolder")}</button>
+          <div className="flex items-center gap-2">
+            <span className="ellipsis grow text-xs text-[var(--muted)]">{form.folder || t("sync.noFolder")}</span>
+            <button className={BTN} onClick={chooseFolder}>
+              {t("sync.chooseFolder")}
+            </button>
           </div>
-          <p className="muted small hint">{t("sync.folderHint")}</p>
+          <p className={HINT}>{t("sync.folderHint")}</p>
         </div>
       )}
 
       {form.backend && (form.backend !== "server" || signedIn) && (
         <div className="panel-section">
-          <label className="toggle">
-            <input type="checkbox" checked={form.files} onChange={(e) => patch({ files: e.target.checked })} />
+          <label className="flex cursor-pointer items-center gap-2 text-[13px]">
+            <input
+              type="checkbox"
+              className="d-toggle d-toggle-primary d-toggle-sm"
+              checked={form.files}
+              onChange={(e) => patch({ files: e.target.checked })}
+            />
             <span>{t("sync.files")}</span>
           </label>
-          <p className="muted small hint">{t("sync.filesHint")}</p>
-          <p className="muted small hint">{t("sync.notes")}</p>
+          <p className={HINT}>{t("sync.filesHint")}</p>
+          <p className={HINT}>{t("sync.notes")}</p>
         </div>
       )}
 
-      <div className="panel-section" hidden={form.backend === "server" && !signedIn}>
-        <div className="inline-add">
+      <div
+        className="sticky bottom-0 -mx-1 mt-4 border-t border-[var(--line)] bg-[var(--surface)]/95 px-1 pt-3 pb-1 backdrop-blur-sm"
+        hidden={form.backend === "server" && !signedIn}
+      >
+        <div className="flex flex-wrap items-center gap-2">
           {form.backend && (
-            <button disabled={busy || !ready} onClick={test}>
+            <button className={BTN} disabled={busy || !ready} onClick={test}>
               {t("sync.test")}
             </button>
           )}
-          <button className="primary" disabled={busy || !changed || (!!form.backend && !ready)} onClick={save}>
+          <button className={BTN_PRIMARY} disabled={busy || !changed || (!!form.backend && !ready)} onClick={save}>
             {t("common.save")}
           </button>
           {saved.backend && !changed && (
-            <button disabled={busy || status.running} onClick={syncNow}>
+            <button className={BTN} disabled={busy || status.running} onClick={syncNow}>
               {t("sync.now")}
             </button>
           )}
+          {changed && <span className="ml-auto text-xs font-medium text-[var(--warn)]">{t("settings.unsaved")}</span>}
         </div>
         {saved.backend && (
-          <p className="muted small hint">
+          <p className={HINT}>
             {status.running ? t("sync.running") : status.lastSync ? t("sync.last", { time: formatDateTime(status.lastSync) }) : t("sync.never")}
           </p>
         )}
-        {message && <p className={message.ok ? "ok-text small" : "error small"}>{message.text}</p>}
-        {!message && status.error && <p className="error small">{status.error}</p>}
+        {message && <p className={`mt-1.5 text-xs ${message.ok ? "ok-text" : "error"}`}>{message.text}</p>}
+        {!message && status.error && <p className="error small mt-1.5">{status.error}</p>}
       </div>
     </>
   );

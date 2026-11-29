@@ -57,6 +57,9 @@ const PATHS = {
   mindmap: "M3 10h5v4H3zM8 12h3M11 12c2 0 2-6 4-6h6M11 12c2 0 2 6 4 6h6M11 12h10",
   layers: "M12 2l10 5-10 5L2 7zM2 17l10 5 10-5M2 12l10 5 10-5",
   sliders: "M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6",
+  fileText: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M16 13H8M16 17H8M10 9H8",
+  files: "M15 2H6a2 2 0 0 0-2 2v12M19 6h-9a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2z",
+  graduationCap: "M22 10L12 5 2 10l10 5 10-5zM6 12v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5",
 } as const;
 
 export type IconName = keyof typeof PATHS;

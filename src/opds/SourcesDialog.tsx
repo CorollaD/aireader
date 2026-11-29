@@ -6,6 +6,7 @@ import { t } from "../i18n";
 import { Icon } from "../icons";
 import type { OpdsCatalog } from "../types";
 import { Modal } from "../ui";
+import { BTN } from "../tw";
 import { CATALOGS, GUTENDEX, WEBSITES, WIKISOURCES, type Source } from "./sources";
 
 export default function SourcesDialog(props: { catalogs: OpdsCatalog[]; onAdd: (source: Source) => void; onClose: () => void }) {
@@ -19,7 +20,13 @@ export default function SourcesDialog(props: { catalogs: OpdsCatalog[]; onAdd: (
       {sources.map((s) => (
         <div key={s.url} className="source-row">
           <span className="ellipsis grow">{s.title}</span>
-          {added(s) ? <span className="muted small">{t("opds.sourceAdded")}</span> : <button onClick={() => props.onAdd(s)}>{t("common.add")}</button>}
+          {added(s) ? (
+            <span className="muted small">{t("opds.sourceAdded")}</span>
+          ) : (
+            <button className={BTN} onClick={() => props.onAdd(s)}>
+              {t("common.add")}
+            </button>
+          )}
         </div>
       ))}
     </section>
@@ -39,7 +46,7 @@ export default function SourcesDialog(props: { catalogs: OpdsCatalog[]; onAdd: (
             <div key={site.url} className="source-row">
               <span className="ellipsis grow">{site.title}</span>
               <span className="muted small">{site.note}</span>
-              <button onClick={() => api.openWebsite(site.url).catch((e) => setError(errorText(e)))}>
+              <button className={BTN} onClick={() => api.openWebsite(site.url).catch((e) => setError(errorText(e)))}>
                 <Icon name="globe" size={14} /> {t("opds.openSite")}
               </button>
             </div>

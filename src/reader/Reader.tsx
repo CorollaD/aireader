@@ -6,7 +6,7 @@ import type { UpdateSettings } from "../App";
 import { isDark, isDarkTheme, pageLook, uiThemeName, type Settings } from "../settings";
 import { dragRegion } from "../titlebar";
 import type { Card, Highlight, HighlightColor, Hit, Location, OpenedBook, Reference } from "../types";
-import { isTyping, Menu, MenuDivider, MenuItem, Modal, Toast } from "../ui";
+import { highlightMatches, isTyping, LoadingView, Menu, MenuDivider, MenuItem, Modal, Toast } from "../ui";
 import { t } from "../i18n";
 import { Icon } from "../icons";
 import { useOpenSettings } from "../SettingsDialog";
@@ -91,7 +91,22 @@ export default function Reader(props: { bookId: string; openAt: OpenAt | null; s
   const [rotation, setRotation] = useState(0);
   const [sideTab, setSideTab] = useState<SidebarTab>("toc");
   const [focus, setFocus] = useState(false);
+  const [fitMenu, setFitMenu] = useState(false);
   const [moreMenu, setMoreMenu] = useState(false);
+  const [systemDark, setSystemDark] = useState(() => window.matchMedia("(prefers-color-scheme: dark)").matches);
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const onChange = () => setSystemDark(mq.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+  const toggleFocus = useCallback((next?: boolean) => {
+    setFocus((cur) => {
+      const target = next ?? !cur;
+      if (target && !cur) setToast(t("reader.focusHint"));
+      return target;
+    });
+  }, []);
   const [selection, setSelection] = useState<FlowSelection | null>(null);
   const [activeMark, setActiveMark] = useState<{ id: string; rect: DOMRect } | null>(null);
   const [noteFor, setNoteFor] = useState<string | null>(null);
@@ -448,8 +463,10 @@ export default function Reader(props: { bookId: string; openAt: OpenAt | null; s
           clearSelection();
           setActiveMark(null);
           setPageSel(null);
-        } else if (moreMenu) setMoreMenu(false);
-        else if (panel) setPanel(false);
+        } else if (moreMenu || fitMenu) {
+          setMoreMenu(false);
+          setFitMenu(false);
+        } else if (panel) setPanel(false);
         else if (search.open) setSearch((s) => ({ ...s, open: false }));
         else if (aiOpen) setAiOpen(false);
         else if (focus) setFocus(false);
@@ -459,7 +476,7 @@ export default function Reader(props: { bookId: string; openAt: OpenAt | null; s
       } else if (key === "t") {
         toggleToc();
       } else if (key === "f") {
-        setFocus((f) => !f);
+        toggleFocus();
       } else if (e.key === "?") {
         openSettings("shortcuts");
       }
@@ -476,10 +493,12 @@ export default function Reader(props: { bookId: string; openAt: OpenAt | null; s
     settings.showToc,
     tocYields,
     panel,
+    fitMenu,
     moreMenu,
     search.open,
     aiOpen,
     focus,
+    toggleFocus,
     selection,
     activeMark,
     pageSel,
@@ -507,7 +526,7 @@ export default function Reader(props: { bookId: string; openAt: OpenAt | null; s
       </div>
     );
   }
-  if (!book) return <div className="reader center-msg muted">{t("reader.opening")}</div>;
+  if (!book) return <LoadingView className="reader" label={t("reader.opening")} />;
 
   const chapterTitle = location?.kind === "flow" ? book.chapters[location.chapter]?.title : null;
 
@@ -518,19 +537,29 @@ export default function Reader(props: { bookId: string; openAt: OpenAt | null; s
   const noteHighlight = noteFor ? ann.data.highlights.find((h) => h.id === noteFor) : null;
 
   // Dark paper puts the reader's own controls in a dark theme, unless the interface's is dark.
-  const darkPaper = isDark(settings.background) && !isDarkTheme(uiThemeName(settings.uiTheme, window.matchMedia("(prefers-color-scheme: dark)").matches));
+  const uiIsDark = isDarkTheme(uiThemeName(settings.uiTheme, systemDark));
+  const darkPaper = isDark(settings.background) && !uiIsDark;
 
   // The bars and panels take the paper's tint when both are light or both dark.
-  const paperChrome = isDark(settings.background) || !isDarkTheme(uiThemeName(settings.uiTheme, window.matchMedia("(prefers-color-scheme: dark)").matches));
+  const paperChrome = isDark(settings.background) || !uiIsDark;
+
+  const fitIcon = settings.pageFit === "width" ? "fitWidth" : settings.pageFit === "height" ? "fitHeight" : "fitPage";
+  const fitTitle = settings.pageFit === "width" ? t("rs.fitWidth") : settings.pageFit === "height" ? t("rs.fitHeight") : t("rs.fitPage");
 
   return (
     <div
       className={`reader${focus ? " focus" : ""}${paperChrome ? " paper-chrome" : ""}`}
       data-theme={darkPaper ? "dark" : undefined}
       data-scheme={darkPaper ? "dark" : undefined}
-      onClick={() => (setPanel(false), setMoreMenu(false))}
+      onClick={() => (setPanel(false), setMoreMenu(false), setFitMenu(false))}
     >
       {focus && <div className="focus-hotzone" />}
+      {focus && (
+        <button className="focus-exit-pill tw" onClick={() => toggleFocus(false)}>
+          <Icon name="close" size={13} />
+          <span>{t("reader.exitFocus")}</span>
+        </button>
+      )}
       <header className="reader-bar" {...dragRegion}>
         <div className="bar-group">
           <button className="icon-button wide" onClick={props.onClose} title={`${t("reader.backToShelf")} (Esc)`}>
@@ -581,30 +610,34 @@ export default function Reader(props: { bookId: string; openAt: OpenAt | null; s
                 <Icon name="plus" />
               </button>
               <span className="tool-sep fit-tool" />
-              <button
-                className={`icon-button fit-tool${settings.pageFit === "width" ? " on" : ""}`}
-                onClick={() => (update({ pageFit: "width" }), setZoom(1))}
-                title={t("rs.fitWidth")}
-                aria-label={t("rs.fitWidth")}
-              >
-                <Icon name="fitWidth" />
-              </button>
-              <button
-                className={`icon-button fit-tool${settings.pageFit === "page" ? " on" : ""}`}
-                onClick={() => (update({ pageFit: "page" }), setZoom(1))}
-                title={t("rs.fitPage")}
-                aria-label={t("rs.fitPage")}
-              >
-                <Icon name="fitPage" />
-              </button>
-              <button
-                className={`icon-button fit-tool${settings.pageFit === "height" ? " on" : ""}`}
-                onClick={() => (update({ pageFit: "height" }), setZoom(1))}
-                title={t("rs.fitHeight")}
-                aria-label={t("rs.fitHeight")}
-              >
-                <Icon name="fitHeight" />
-              </button>
+              <div className="menu-anchor fit-tool">
+                <button
+                  className={`icon-button${fitMenu ? " on" : ""}`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setPanel(false);
+                    setMoreMenu(false);
+                    setFitMenu((m) => !m);
+                  }}
+                  title={`${t("rs.fit")}: ${fitTitle}`}
+                  aria-label={`${t("rs.fit")}: ${fitTitle}`}
+                >
+                  <Icon name={fitIcon} />
+                </button>
+                {fitMenu && (
+                  <Menu className="absolute top-full right-0 mt-1.5 w-44" onClick={(e) => (e.stopPropagation(), setFitMenu(false))}>
+                    <MenuItem icon="fitWidth" checked={settings.pageFit === "width"} onClick={() => (update({ pageFit: "width" }), setZoom(1))}>
+                      {t("rs.fitWidth")}
+                    </MenuItem>
+                    <MenuItem icon="fitPage" checked={settings.pageFit === "page"} onClick={() => (update({ pageFit: "page" }), setZoom(1))}>
+                      {t("rs.fitPage")}
+                    </MenuItem>
+                    <MenuItem icon="fitHeight" checked={settings.pageFit === "height"} onClick={() => (update({ pageFit: "height" }), setZoom(1))}>
+                      {t("rs.fitHeight")}
+                    </MenuItem>
+                  </Menu>
+                )}
+              </div>
               <button className="icon-button fit-tool" onClick={rotate} title={t("reader.rotate")} aria-label={t("reader.rotate")}>
                 <Icon name="rotate" />
               </button>
@@ -725,7 +758,7 @@ export default function Reader(props: { bookId: string; openAt: OpenAt | null; s
                     </MenuItem>
                     {book.format === "PDF" && (
                       <>
-                        <MenuItem icon="note" onClick={() => setPaperDialog(true)}>
+                        <MenuItem icon="fileText" onClick={() => setPaperDialog(true)}>
                           {t("paper.details")}
                         </MenuItem>
                         <MenuItem icon="copy" onClick={() => setCiting(true)}>
@@ -746,7 +779,7 @@ export default function Reader(props: { bookId: string; openAt: OpenAt | null; s
                     <MenuDivider />
                   </>
                 )}
-                <MenuItem icon="focus" kbd="F" onClick={() => setFocus(true)}>
+                <MenuItem icon="focus" kbd="F" onClick={() => toggleFocus(true)}>
                   {t("reader.focus")}
                 </MenuItem>
                 <MenuItem icon="maximize" kbd="F11" onClick={() => toggleFullscreen().catch(() => {})}>
@@ -912,32 +945,65 @@ export default function Reader(props: { bookId: string; openAt: OpenAt | null; s
         )}
         {searchShown && (
           <aside className="search-panel" style={{ width: rightWidth }}>
-            <input
-              ref={searchInput}
-              className="full"
-              placeholder={t("reader.searchPlaceholder")}
-              value={search.query}
-              onChange={(e) => setSearch((s) => ({ ...s, query: e.target.value }))}
-              onKeyDown={(e) => e.key === "Enter" && runSearch()}
-            />
-            <div className="muted small search-status">
-              {search.busy
-                ? t("reader.searching")
-                : search.hits
-                  ? t("reader.found", { n: `${search.hits.length}${search.hits.length >= 1000 ? "+" : ""}` })
-                  : ""}
+            <div className="search-panel-head">
+              <Icon name="search" size={14} className="text-[var(--muted)]" />
+              <span className="search-panel-title">{t("reader.search")}</span>
+              <span className="spacer" />
+              <button
+                className="icon-button"
+                title={t("common.close")}
+                aria-label={t("common.close")}
+                onClick={() => setSearch((s) => ({ ...s, open: false }))}
+              >
+                <Icon name="panelRight" />
+              </button>
             </div>
-            <div className="search-hits">
-              {search.hits?.map((h, i) => (
-                <button key={i} className="hit" onClick={() => navigate(h.location, true)}>
-                  <span className="hit-chapter">
-                    {h.location.kind === "flow"
-                      ? book.chapters[h.location.chapter]?.title || t("loc.chapter", { n: h.location.chapter + 1 })
-                      : t("loc.page", { n: h.location.page + 1 })}
-                  </span>
-                  <span>{h.snippet}</span>
+            <div className="search-panel-body">
+              <div className="flex items-center gap-1.5">
+                <label className="d-input d-input-sm flex flex-1 items-center gap-1.5">
+                  <input
+                    ref={searchInput}
+                    className="tw min-w-0 flex-1"
+                    placeholder={t("reader.searchPlaceholder")}
+                    value={search.query}
+                    onChange={(e) => setSearch((s) => ({ ...s, query: e.target.value }))}
+                    onKeyDown={(e) => e.key === "Enter" && runSearch()}
+                  />
+                  {search.query && (
+                    <button
+                      type="button"
+                      className="d-btn d-btn-ghost d-btn-xs d-btn-circle -mr-1 h-5 min-h-0 w-5 text-[var(--muted)]"
+                      aria-label={t("common.clear")}
+                      title={t("common.clear")}
+                      onClick={() => (setSearch((s) => ({ ...s, query: "", hits: null })), searchInput.current?.focus())}
+                    >
+                      <Icon name="close" size={12} />
+                    </button>
+                  )}
+                </label>
+                <button className="d-btn d-btn-sm d-btn-primary px-2.5" disabled={search.busy || !search.query.trim()} onClick={runSearch}>
+                  <Icon name="search" size={14} />
                 </button>
-              ))}
+              </div>
+              <div className="muted small search-status">
+                {search.busy
+                  ? t("reader.searching")
+                  : search.hits
+                    ? t("reader.found", { n: `${search.hits.length}${search.hits.length >= 1000 ? "+" : ""}` })
+                    : ""}
+              </div>
+              <div className="search-hits">
+                {search.hits?.map((h, i) => (
+                  <button key={i} className="hit" onClick={() => navigate(h.location, true)}>
+                    <span className="hit-chapter">
+                      {h.location.kind === "flow"
+                        ? book.chapters[h.location.chapter]?.title || t("loc.chapter", { n: h.location.chapter + 1 })
+                        : t("loc.page", { n: h.location.page + 1 })}
+                    </span>
+                    <span>{highlightMatches(h.snippet, search.query)}</span>
+                  </button>
+                ))}
+              </div>
             </div>
           </aside>
         )}
