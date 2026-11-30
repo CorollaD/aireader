@@ -106,7 +106,11 @@ export function DedupeDialog(props: {
                             <span className="truncate">{book.fileName}</span>
                             {k === 0 && <span className="d-badge d-badge-success d-badge-soft d-badge-sm font-semibold">{t("dd.recommended")}</span>}
                           </span>
-                          <span className="text-xs text-[var(--muted)]">{facts(c, book).join(" · ")}</span>
+                          <span className="flex flex-wrap gap-x-3 text-xs text-[var(--muted)]">
+                            {facts(c, book).map((f) => (
+                              <span key={f}>{f}</span>
+                            ))}
+                          </span>
                         </span>
                         <span className="text-lg font-bold text-[var(--muted)] tabular-nums" title={t("dd.scoreTitle")}>
                           {Math.round(c.score)}

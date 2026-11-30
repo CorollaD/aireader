@@ -44,6 +44,8 @@
   inset: 0;
   border-radius: inherit;
   overflow: hidden;
+  /* The made-up cover's title scales with the cover (cqi units). */
+  container-type: inline-size;
 }
 /* The spine's hinge and a soft sheen across the cover. */
 .book3d-face::after {
@@ -150,6 +152,7 @@ button:where(
   :not(
     [class*="d-"],
     .tw,
+    .primary,
     .icon-button,
     .icon,
     .link-button,
@@ -180,6 +183,7 @@ button:where(
     :not(
       [class*="d-"],
       .tw,
+      .primary,
       .icon-button,
       .icon,
       .link-button,
@@ -373,4 +377,58 @@ kbd {
 /* Firmer text (Settings → Reading): a hair of stroke fills out thin strokes. */
 .flow {
   -webkit-text-stroke: var(--reader-stroke, 0) currentColor;
+}
+
+/* --- Controls drawn as macOS draws them ---------------------------------------------------
+   Push buttons: a light face with a fine edge and a hairline shadow; primary ones in the
+   accent. Toolbar buttons stay borderless (ghost). */
+.d-btn {
+  font-weight: 500;
+  border-radius: 6px;
+}
+.d-btn:not(.d-btn-ghost, .d-btn-primary, .d-btn-error, .d-btn-link, .d-btn-active) {
+  --d-btn-bg: var(--surface);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  box-shadow: 0 1px 1px rgb(0 0 0 / 0.05);
+}
+.d-btn:not(.d-btn-ghost, .d-btn-primary, .d-btn-error, .d-btn-link, .d-btn-active):hover:not(:disabled) {
+  background: color-mix(in srgb, var(--surface) 92%, var(--fg));
+}
+[data-scheme="dark"] .d-btn:not(.d-btn-ghost, .d-btn-primary, .d-btn-error, .d-btn-link, .d-btn-active) {
+  background: color-mix(in srgb, var(--fg) 13%, transparent);
+  border-color: transparent;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06);
+}
+.d-btn-primary {
+  box-shadow: 0 1px 1px rgb(0 0 0 / 0.08);
+}
+
+/* --- Settings, as in macOS System Settings ---------------------------------------------------
+   The page sits on a soft grey; each block of settings is a white rounded group with its name
+   above. (Pages built from Group/Row in ui.tsx look the same.) */
+.settings-dialog .settings-page {
+  background: var(--panel);
+  border-radius: 10px;
+  padding: 16px 16px 20px;
+}
+.settings-page .panel-section {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+.settings-page .panel-section + .panel-section,
+.settings-page section + .panel-section,
+.settings-page .panel-section + section {
+  margin-top: 20px;
+}
+.settings-page .panel-label {
+  color: var(--fg);
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.settings-page .hint {
+  color: var(--muted);
 }

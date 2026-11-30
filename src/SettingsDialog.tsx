@@ -14,7 +14,7 @@ import { Icon, type IconName } from "./icons";
 import { ReadingSettings } from "./reader/SettingsPanel";
 import { shortcuts } from "./reader/shortcuts";
 import { ACCENTS, isDarkTheme, UI_SCALES, type Settings, type UiTheme } from "./settings";
-import { Modal } from "./ui";
+import { Group, Modal, Row } from "./ui";
 import { Select } from "./Select";
 import { BTN } from "./tw";
 import { getVersion } from "@tauri-apps/api/app";
@@ -78,21 +78,8 @@ export default function SettingsDialog(props: {
         <div className="settings-page">
           {tab === "general" && (
             <>
-              <div className="panel-section">
-                <div className="panel-label">{t("settings.language")}</div>
-                <Select
-                  value={settings.uiLanguage}
-                  label={t("settings.language")}
-                  options={[
-                    { value: "auto", label: t("settings.languageAuto", { name: system.name }) },
-                    ...LANGUAGES.map((l) => ({ value: l.code as string, label: l.name })),
-                  ]}
-                  onChange={(uiLanguage) => update({ uiLanguage })}
-                />
-              </div>
-              <div className="panel-section">
-                <div className="panel-label">{t("settings.theme")}</div>
-                <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label={t("settings.theme")}>
+              <Group title={t("settings.theme")}>
+                <div className="grid grid-cols-3 gap-2 p-3" role="radiogroup" aria-label={t("settings.theme")}>
                   {THEMES.map(([value, label]) => {
                     // Each choice is drawn in its own colours; "system" shows light and dark halves.
                     const name = value === "system" ? null : value;
@@ -112,40 +99,45 @@ export default function SettingsDialog(props: {
                     );
                   })}
                 </div>
-              </div>
-              <div className="panel-section">
-                <div className="panel-label">{t("settings.accent")}</div>
-                <div className="accent-swatches" role="radiogroup" aria-label={t("settings.accent")}>
-                  {ACCENTS.map((a) => (
-                    <button
-                      key={a}
-                      role="radio"
-                      aria-checked={settings.accent === a}
-                      data-accent={a}
-                      className={`accent-swatch${settings.accent === a ? " on" : ""}`}
-                      title={t(`accent.${a}`)}
-                      aria-label={t(`accent.${a}`)}
-                      onClick={() => update({ accent: a })}
-                    />
-                  ))}
+                <div className="px-3.5 py-3">
+                  <div className="mb-2.5 text-[13px]">{t("settings.accent")}</div>
+                  <div className="accent-swatches" role="radiogroup" aria-label={t("settings.accent")}>
+                    {ACCENTS.map((a) => (
+                      <button
+                        key={a}
+                        role="radio"
+                        aria-checked={settings.accent === a}
+                        data-accent={a}
+                        className={`accent-swatch${settings.accent === a ? " on" : ""}`}
+                        title={t(`accent.${a}`)}
+                        aria-label={t(`accent.${a}`)}
+                        onClick={() => update({ accent: a })}
+                      />
+                    ))}
+                  </div>
                 </div>
-              </div>
-              <div className="panel-section">
-                <div className="panel-label">{t("settings.uiScale")}</div>
-                <div className="segmented" role="group" aria-label={t("settings.uiScale")}>
-                  {UI_SCALES.map((u) => (
-                    <button
-                      key={u.value}
-                      aria-pressed={settings.uiScale === u.value}
-                      className={settings.uiScale === u.value ? "on" : ""}
-                      onClick={() => update({ uiScale: u.value })}
-                    >
-                      {t(u.label)}
-                    </button>
-                  ))}
-                </div>
-                <p className="muted small hint">{t("settings.uiScaleHint")}</p>
-              </div>
+              </Group>
+              <Group note={t("settings.uiScaleHint")}>
+                <Row label={t("settings.language")}>
+                  <Select
+                    value={settings.uiLanguage}
+                    label={t("settings.language")}
+                    options={[
+                      { value: "auto", label: t("settings.languageAuto", { name: system.name }) },
+                      ...LANGUAGES.map((l) => ({ value: l.code as string, label: l.name })),
+                    ]}
+                    onChange={(uiLanguage) => update({ uiLanguage })}
+                  />
+                </Row>
+                <Row label={t("settings.uiScale")}>
+                  <Select
+                    value={String(settings.uiScale)}
+                    label={t("settings.uiScale")}
+                    options={UI_SCALES.map((u) => ({ value: String(u.value), label: t(u.label) }))}
+                    onChange={(v) => update({ uiScale: Number(v) })}
+                  />
+                </Row>
+              </Group>
               <Backup />
               <div className="panel-section">
                 <div className="panel-label">{t("export.allBooks")}</div>
@@ -164,19 +156,17 @@ export default function SettingsDialog(props: {
           {tab === "sync" && <SyncSettings onDirtyChange={markDirty("sync")} />}
           {tab === "ai" && ai.status && <AiSettingsForm status={ai.status} onSaved={ai.setStatus} onDirtyChange={markDirty("ai")} />}
           {tab === "shortcuts" && (
-            <div className="shortcuts">
+            <>
               {shortcuts().map((g) => (
-                <div key={g.group}>
-                  <div className="panel-label">{g.group}</div>
+                <Group key={g.group} title={g.group}>
                   {g.items.map(([k, d]) => (
-                    <div key={g.group + k} className="shortcut-row">
+                    <Row key={g.group + k} label={d}>
                       <kbd>{k}</kbd>
-                      <span>{d}</span>
-                    </div>
+                    </Row>
                   ))}
-                </div>
+                </Group>
               ))}
-            </div>
+            </>
           )}
         </div>
       </div>

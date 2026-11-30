@@ -64,9 +64,7 @@ export default function LibrarySearch(props: {
   });
   return (
     <section id="library-search-results" className="mt-8 border-t border-[var(--line)] pt-4">
-      {shown.length > 0 && (
-        <h3 className="mb-3 text-[11px] font-semibold tracking-wide text-[var(--faint)] uppercase">{t("shelf.inBooks", { n: shown.length })}</h3>
-      )}
+      {shown.length > 0 && <h3 className="mb-3 text-[13px] font-semibold text-[var(--muted)]">{t("shelf.inBooks", { n: shown.length })}</h3>}
       {indexing && (
         <div className="mb-3 text-xs text-[var(--muted)]">
           {t("shelf.indexing", { done: indexing.done, total: indexing.total })}{" "}

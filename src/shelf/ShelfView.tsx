@@ -15,6 +15,7 @@ import { startOfToday } from "../study/intervals";
 import { Confirm, isTyping, Menu, MenuDivider, MenuItem, Modal, Notice, Toast } from "../ui";
 import { MOD } from "../reader/shortcuts";
 import { BookCard, BookRow } from "./BookCard";
+import ContinueReading, { inProgress } from "./ContinueReading";
 import { EditDialog } from "./EditDialog";
 import { childName, groupTree, inGroup, labelOf } from "./groups";
 import { DedupeDialog, DedupeProgress } from "./DedupeDialog";
@@ -54,7 +55,7 @@ const EXTENSIONS = [
 const SIDE_ITEM =
   "tw group/side flex h-8 w-full items-center gap-2.5 rounded-lg px-2 text-left text-[13px] text-[var(--muted)] hover:bg-[var(--hover)] hover:text-[var(--fg)] [&>svg]:text-[var(--faint)]";
 const SIDE_ACTIVE = " bg-[var(--selected)] font-semibold text-[var(--fg)]! [&>svg]:text-[var(--accent)]!";
-const SIDE_HEADING = "px-2 pt-2 pb-1 text-[11px] font-semibold tracking-wide text-[var(--faint)] uppercase";
+const SIDE_HEADING = "px-2 pt-2 pb-1 text-xs font-semibold text-[var(--faint)]";
 const SIDE_ICON = "d-btn d-btn-ghost d-btn-xs d-btn-square text-[var(--muted)]";
 /** Toolbar buttons: quiet until pointed at. */
 const BAR_ICON = "d-btn d-btn-ghost d-btn-sm d-btn-square text-[var(--muted)]";
@@ -612,6 +613,7 @@ export default function ShelfView(props: {
         )}
 
         <div className="shelf-content flex-1 overflow-y-auto px-7 pt-4 pb-10 max-sm:px-5">
+          {(filter === ALL || filter === RECENT) && !query.trim() && <ContinueReading books={inProgress(shelf.books)} onOpen={openBook} />}
           {shelf.books.length > 0 && (
             <div className="mb-5 flex flex-wrap items-baseline gap-3">
               <h1 className="truncate text-[26px] leading-tight font-bold tracking-tight">
@@ -669,7 +671,7 @@ export default function ShelfView(props: {
             </div>
           ) : (
             <div className="flex flex-col">
-              <div className="flex items-center gap-3 border-b border-[var(--line)] px-2 pb-2 text-[11px] font-semibold tracking-wide text-[var(--faint)] uppercase">
+              <div className="flex items-center gap-3 border-b border-[var(--line)] px-2 pb-2 text-xs font-semibold text-[var(--faint)]">
                 <span className="w-5 shrink-0" />
                 <span className="w-9 shrink-0" />
                 {(
@@ -686,7 +688,7 @@ export default function ShelfView(props: {
                   sort && filter !== RECENT ? (
                     <button
                       key={k}
-                      className={`tw ${cls} inline-flex items-center gap-0.5 uppercase hover:text-[var(--fg)]${settings.shelfSort === sort ? " text-[var(--accent)]" : ""}`}
+                      className={`tw ${cls} inline-flex items-center gap-0.5 hover:text-[var(--fg)]${settings.shelfSort === sort ? " text-[var(--accent)]" : ""}`}
                       onClick={() => update({ shelfSort: sort })}
                     >
                       {t(k)}

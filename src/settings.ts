@@ -92,7 +92,7 @@ export interface Settings {
 
 export const DEFAULT_SETTINGS: Settings = {
   uiTheme: "system",
-  accent: "indigo",
+  accent: "blue",
   background: "#f7f0e0",
   textColor: null,
   fontFamily: "sans",

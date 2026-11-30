@@ -37,11 +37,12 @@ export default function ProgressBar({ book, location, stats, onJump }: Props) {
 
   const remaining = location ? remainingMinutes(book, location, stats.readingSpeed) : null;
   const shown = drag ?? progress;
-  const infoParts = [
-    ...(remaining && remaining.chapter !== null ? [t("progress.chapterLeft", { time: formatMinutes(remaining.chapter) })] : []),
+  // One figure on show (what is left of the chapter); the rest when pointed at.
+  const chapterLeft = remaining && remaining.chapter !== null ? t("progress.chapterLeft", { time: formatMinutes(remaining.chapter) }) : null;
+  const details = [
     ...(remaining ? [t("progress.bookLeft", { time: formatMinutes(remaining.book) })] : []),
     ...(stats.readSeconds > 0 ? [t("progress.readTime", { time: formatDuration(stats.readSeconds) })] : []),
-  ];
+  ].join("\n");
 
   // Arrow keys step a page (paged books) or 1% (text); Page Up/Down 10%; Home/End the ends.
   const onKey = (e: React.KeyboardEvent) => {
@@ -98,12 +99,15 @@ export default function ProgressBar({ book, location, stats, onJump }: Props) {
         <div className="progress-thumb" style={{ left: `${shown * 100}%` }} />
         {drag !== null && (
           <div className="progress-tip" style={{ left: `clamp(56px, ${drag * 100}%, calc(100% - 56px))` }}>
-            {describe(book, locationAt(book, drag))} · {Math.round(drag * 100)}%
+            <span>{describe(book, locationAt(book, drag))}</span>
+            <span className="ml-2 tabular-nums opacity-70">{Math.round(drag * 100)}%</span>
           </div>
         )}
       </div>
-      <div className="progress-info muted small">
-        <span className="ellipsis">{infoParts.join(" · ")}</span>
+      <div className="progress-info muted small" title={details || undefined}>
+        <span className="ellipsis">{location ? describe(book, location) : ""}</span>
+        <span className="flex-1" />
+        {chapterLeft && <span className="shrink-0">{chapterLeft}</span>}
         {editing ? (
           <input
             className="jump-input"
@@ -120,8 +124,7 @@ export default function ProgressBar({ book, location, stats, onJump }: Props) {
           />
         ) : (
           <button className="link-button quiet tabular-nums" title={t("progress.jumpTitle")} onClick={() => setEditing(true)}>
-            {location?.kind === "page" ? `${location.page + 1} / ${book.pages.length} · ` : ""}
-            {Math.round(progress * 100)}%
+            {location?.kind === "page" ? `${location.page + 1} / ${book.pages.length}` : `${Math.round(progress * 100)}%`}
           </button>
         )}
       </div>

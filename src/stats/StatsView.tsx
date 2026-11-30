@@ -8,14 +8,14 @@ import type { ReadingReport } from "../types";
 import { LEVELS, levelOf, localDay, weeksOf } from "./calendar";
 import { Select } from "../Select";
 import { dragRegion } from "../titlebar";
-import { LoadingView, isTyping } from "../ui";
+import { Group, LoadingView, Row, isTyping } from "../ui";
 
-function Tile(props: { label: string; value: string; hero?: boolean }) {
+/** One figure as a row of a group: what it counts on the left, the number on the right. */
+function Figure(props: { label: string; value: string }) {
   return (
-    <div className={`stat-tile${props.hero ? " hero" : ""}`}>
-      <div className="stat-label">{props.label}</div>
-      <div className="stat-value">{props.value}</div>
-    </div>
+    <Row label={props.label}>
+      <span className="text-[15px] font-semibold tabular-nums">{props.value}</span>
+    </Row>
   );
 }
 
@@ -170,12 +170,16 @@ export default function StatsView(props: { onBack: () => void; onOpen: (bookId: 
       {!report && !error && <LoadingView label={t("common.loading")} />}
       {report && (
         <div className="stats-page">
-          <div className="stat-row">
-            <Tile hero label={t("stats.streak")} value={t("stats.days", { n: report.streak })} />
-            <Tile label={t("stats.today")} value={hours(report.today)} />
-            <Tile label={t("stats.week")} value={hours(report.last7Days)} />
-            <Tile label={t("stats.month30")} value={hours(report.last30Days)} />
-            <Tile label={t("stats.lifetime")} value={hours(report.lifetimeSeconds)} />
+          <div className="grid gap-x-6 sm:grid-cols-2">
+            <Group>
+              <Figure label={t("stats.streak")} value={t("stats.days", { n: report.streak })} />
+              <Figure label={t("stats.today")} value={hours(report.today)} />
+              <Figure label={t("stats.week")} value={hours(report.last7Days)} />
+            </Group>
+            <Group>
+              <Figure label={t("stats.month30")} value={hours(report.last30Days)} />
+              <Figure label={t("stats.lifetime")} value={hours(report.lifetimeSeconds)} />
+            </Group>
           </div>
 
           <section>
@@ -187,13 +191,17 @@ export default function StatsView(props: { onBack: () => void; onOpen: (bookId: 
 
           <section>
             <h3>{t("stats.yearReview", { year })}</h3>
-            <div className="stat-row thirds">
-              <Tile label={t("stats.yearTime")} value={hours(report.yearSeconds)} />
-              <Tile label={t("stats.activeDays")} value={String(report.days.length)} />
-              <Tile label={t("stats.longest")} value={t("stats.days", { n: report.longestStreak })} />
-              <Tile label={t("stats.finishedCount")} value={String(report.finished.length)} />
-              <Tile label={t("stats.highlights")} value={String(report.highlights)} />
-              <Tile label={t("stats.reviews")} value={String(report.cardsReviewed)} />
+            <div className="grid gap-x-6 sm:grid-cols-2">
+              <Group>
+                <Figure label={t("stats.yearTime")} value={hours(report.yearSeconds)} />
+                <Figure label={t("stats.activeDays")} value={String(report.days.length)} />
+                <Figure label={t("stats.longest")} value={t("stats.days", { n: report.longestStreak })} />
+              </Group>
+              <Group>
+                <Figure label={t("stats.finishedCount")} value={String(report.finished.length)} />
+                <Figure label={t("stats.highlights")} value={String(report.highlights)} />
+                <Figure label={t("stats.reviews")} value={String(report.cardsReviewed)} />
+              </Group>
             </div>
           </section>
 

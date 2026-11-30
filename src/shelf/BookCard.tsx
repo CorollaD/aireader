@@ -38,8 +38,8 @@ export function Cover({ book, small }: { book: Book; small?: boolean }) {
         } as CSSProperties
       }
     >
-      {!small && <span className="line-clamp-6 text-[15px] leading-snug font-bold tracking-tight [overflow-wrap:anywhere]">{book.title}</span>}
-      {!small && book.author && <span className="text-[11px] font-medium opacity-75">{book.author}</span>}
+      {!small && <span className="line-clamp-6 text-[max(10px,9.5cqi)] leading-snug font-bold tracking-tight [overflow-wrap:break-word]">{book.title}</span>}
+      {!small && book.author && <span className="text-[max(9px,7cqi)] font-medium opacity-75">{book.author}</span>}
     </div>
   );
 }
@@ -167,7 +167,7 @@ export function BookRow({ book, selected, selecting, onOpen, onToggle, onMenu }:
           <div className="truncate text-[13px] font-semibold">{book.title}</div>
           <div className="truncate text-xs text-[var(--muted)]">
             {book.author ?? t("common.unknownAuthor")}
-            {book.group && <span className="text-[var(--faint)]"> · {book.group}</span>}
+            {book.group && <span className="ml-2 text-[var(--faint)]">{book.group}</span>}
           </div>
         </div>
         <span className={`${cell} hidden md:block`}>{book.format}</span>

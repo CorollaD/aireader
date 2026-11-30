@@ -588,9 +588,8 @@ export default function Reader(props: { bookId: string; openAt: OpenAt | null; s
             <Icon name="chevronRight" />
           </button>
         </div>
-        <div className="reader-title ellipsis">
+        <div className="reader-title ellipsis" title={chapterTitle ? `${book.title}\n${chapterTitle}` : book.title}>
           <strong>{book.title}</strong>
-          {chapterTitle && <span className="muted"> · {chapterTitle}</span>}
         </div>
         <div className="bar-group">
           {book.kind === "paged" && (

@@ -146,7 +146,7 @@ export function highlightMatches(text: string, query: string): ReactNode[] {
 
 /** The look shared by menus: a frosted panel of rows. */
 const MENU =
-  "d-menu d-menu-sm z-[75] min-w-52 gap-px rounded-xl border border-[var(--line)] bg-[var(--glass)] p-1.5 text-[13px] shadow-xl backdrop-blur-xl backdrop-saturate-150";
+  "d-menu d-menu-sm z-[75] min-w-52 gap-px rounded-[10px] border border-[var(--line)] bg-[var(--glass)] p-1.5 text-[13px] shadow-xl backdrop-blur-xl backdrop-saturate-150";
 
 /** A menu (dropdown or context menu) of `MenuItem`s. */
 export function Menu(props: { children: ReactNode; className?: string; style?: CSSProperties; onClick?: (e: React.MouseEvent) => void }) {
@@ -175,7 +175,7 @@ export function MenuItem(props: {
         role={props.checked === undefined ? "menuitem" : "menuitemcheckbox"}
         aria-checked={props.checked}
         disabled={props.disabled}
-        className={`tw gap-2.5 rounded-lg py-1.5${props.danger ? " text-[var(--danger)]" : ""}${props.checked ? " font-semibold [&>svg]:text-[var(--accent)]" : ""}`}
+        className={`tw gap-2.5 rounded-md py-1.5${props.danger ? " text-[var(--danger)]" : ""}${props.checked ? " font-semibold [&>svg]:text-[var(--accent)]" : ""}`}
         onClick={props.onClick}
       >
         {props.icon && <Icon name={props.icon} />}
@@ -189,6 +189,28 @@ export function MenuItem(props: {
 
 export function MenuDivider(props: { className?: string }) {
   return <li role="separator" className={`pointer-events-none mx-2 my-1 h-px bg-[var(--line)] ${props.className ?? ""}`} />;
+}
+
+/** A group of settings, as in macOS System Settings: rows in one rounded box, a heading above
+ * and a note below. */
+export function Group(props: { title?: string; note?: ReactNode; children: ReactNode }) {
+  return (
+    <section className="mb-6 last:mb-0">
+      {props.title && <h3 className="mb-1.5 px-1 text-[13px] font-semibold">{props.title}</h3>}
+      <div className="divide-y divide-[var(--line)] rounded-[10px] border border-[var(--line)] bg-[var(--surface)]">{props.children}</div>
+      {props.note && <p className="mt-1.5 px-1 text-xs leading-relaxed text-[var(--muted)]">{props.note}</p>}
+    </section>
+  );
+}
+
+/** One row of a `Group`: its name on the left, the control on the right. */
+export function Row(props: { label: ReactNode; children?: ReactNode }) {
+  return (
+    <div className="flex min-h-11 items-center justify-between gap-4 px-3.5 py-2 text-[13px]">
+      <span className="min-w-0">{props.label}</span>
+      <div className="flex shrink-0 items-center gap-2">{props.children}</div>
+    </div>
+  );
 }
 
 /** Whether a key event comes from a text field (shortcuts should not fire then). */

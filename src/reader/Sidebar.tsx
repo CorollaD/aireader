@@ -228,7 +228,11 @@ function Notes(props: Props) {
   return (
     <>
       <div className="notes-head">
-        <span className="muted small">{counts.join(" · ")}</span>
+        <span className="muted small flex gap-3">
+          {counts.map((c) => (
+            <span key={c}>{c}</span>
+          ))}
+        </span>
         <button className={BTN} disabled={sorted.length === 0 && props.notes.length === 0} onClick={props.onExport} title={t("side.exportTitle")}>
           {t("side.export")}
         </button>

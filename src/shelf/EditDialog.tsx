@@ -107,7 +107,8 @@ export function EditDialog(props: { books: Book[]; groups: string[]; onSave: (pa
       </label>
       {single && (
         <div className="text-xs text-[var(--muted)]">
-          {single.fileName} · {t("book.size", { size: formatSize(single.size) })}
+          <span className="mr-3">{single.fileName}</span>
+          {t("book.size", { size: formatSize(single.size) })}
         </div>
       )}
     </Modal>
