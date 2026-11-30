@@ -16,7 +16,8 @@ const gutendex = (lang: string, name: string): Source => ({
 
 export const CATALOGS: Source[] = [
   opds("Project Gutenberg", "https://www.gutenberg.org/ebooks/search.opds/"),
-  opds("Internet Archive", "https://archive.org/services/opds/"),
+  // Its OPDS service is gone; the backend reads its search and metadata APIs instead.
+  { title: "Internet Archive", url: "https://archive.org/", kind: "archive" },
   opds("Unglue.it", "https://unglue.it/api/opds/"),
   opds("OpenEdition", "https://opds.openedition.org/"),
   opds("The Anarchist Library", "https://theanarchistlibrary.org/opds"),

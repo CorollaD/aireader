@@ -42,7 +42,7 @@ pub struct Catalog {
     pub url: String,
     #[serde(default)]
     pub username: String,
-    /// "" for an OPDS catalog, or "gutendex" or "wikisource".
+    /// "" for an OPDS catalog, or "gutendex", "wikisource" or "archive" (Internet Archive).
     #[serde(default)]
     pub kind: String,
 }
@@ -554,6 +554,179 @@ fn parse_wikisource(json: &str, url: &str) -> Result<Feed> {
     })
 }
 
+// --- Internet Archive -----------------------------------------------------------------------
+// Its OPDS service is gone (404); its own search and metadata APIs list the same books. The
+// search gives identifiers and titles; an item's metadata lists its files.
+
+/// Books to read: texts with an EPUB or PDF that anyone may download (not lending-only).
+const ARCHIVE_FILTER: &str =
+    "mediatype:texts AND (format:EPUB OR format:PDF) AND NOT access-restricted-item:true";
+const ARCHIVE_ROWS: u32 = 30;
+
+/// Whether `url` is an Internet Archive address this catalog kind once used, or uses.
+pub fn is_archive_opds(url: &str) -> bool {
+    let url = url.trim().trim_end_matches('/');
+    url == "https://archive.org/services/opds" || url.starts_with("https://bookserver.archive.org")
+}
+
+/// A page of Internet Archive search: `query` (or the most downloaded books), page `page`.
+fn archive_search_page(query: Option<&str>, page: u32) -> String {
+    let mut url = Url::parse("https://archive.org/advancedsearch.php").expect("valid URL");
+    let q = match query {
+        Some(words) => format!("({words}) AND {ARCHIVE_FILTER}"),
+        None => ARCHIVE_FILTER.to_owned(),
+    };
+    {
+        let mut pairs = url.query_pairs_mut();
+        pairs.append_pair("q", &q);
+        for field in ["identifier", "title", "creator", "description"] {
+            pairs.append_pair("fl[]", field);
+        }
+        if query.is_none() {
+            pairs.append_pair("sort[]", "downloads desc");
+        }
+        pairs
+            .append_pair("rows", &ARCHIVE_ROWS.to_string())
+            .append_pair("page", &page.to_string())
+            .append_pair("output", "json");
+    }
+    url.to_string()
+}
+
+/// The first page of the Internet Archive: its most downloaded books.
+pub fn archive_home() -> String {
+    archive_search_page(None, 1)
+}
+
+/// The search template: the words go into the query, next to the filter.
+fn archive_search() -> String {
+    archive_search_page(Some("SEARCHTERMS"), 1).replace("SEARCHTERMS", "{searchTerms}")
+}
+
+/// A page of search results: each book leads to its item, where its files are listed.
+fn parse_archive_list(json: &str, url: &str) -> Result<Feed> {
+    let root: Value = serde_json::from_str(json).context("not a JSON page")?;
+    let response = &root["response"];
+    let docs = response["docs"].as_array().context("no results")?;
+    let entries = docs
+        .iter()
+        .filter_map(|doc| {
+            let id = doc["identifier"].as_str()?.to_owned();
+            Some(Entry {
+                title: plain_text(&doc["title"]).unwrap_or_else(|| id.clone()),
+                author: contributor(&doc["creator"]),
+                summary: contributor(&doc["description"])
+                    .map(|d| cut_summary(&d))
+                    .unwrap_or_default(),
+                cover: Some(format!("https://archive.org/services/img/{id}")),
+                link: Some(format!("https://archive.org/metadata/{id}")),
+                downloads: Vec::new(),
+                id,
+            })
+        })
+        .collect::<Vec<_>>();
+    let found = response["numFound"].as_u64().unwrap_or(0);
+    let start = response["start"].as_u64().unwrap_or(0);
+    let next = (start + (docs.len() as u64) < found && !docs.is_empty())
+        .then(|| {
+            let base = Url::parse(url).ok()?;
+            let page: u32 = base
+                .query_pairs()
+                .find(|(k, _)| k == "page")
+                .and_then(|(_, v)| v.parse().ok())
+                .unwrap_or(1);
+            let kept: Vec<(String, String)> = base
+                .query_pairs()
+                .filter(|(k, _)| k != "page")
+                .map(|(k, v)| (k.into_owned(), v.into_owned()))
+                .collect();
+            let mut next = base.clone();
+            next.query_pairs_mut()
+                .clear()
+                .extend_pairs(kept)
+                .append_pair("page", &(page + 1).to_string());
+            Some(next.to_string())
+        })
+        .flatten();
+    Ok(Feed {
+        title: String::new(),
+        entries,
+        next,
+        search: None,
+    })
+}
+
+/// One item's metadata: the book with the files it can be read from.
+fn parse_archive_item(json: &str) -> Result<Feed> {
+    let root: Value = serde_json::from_str(json).context("not a JSON page")?;
+    let id = root["metadata"]["identifier"]
+        .as_str()
+        .context("no identifier")?
+        .to_owned();
+    let meta = &root["metadata"];
+    let mut downloads: Vec<Download> = Vec::new();
+    for file in root["files"].as_array().into_iter().flatten() {
+        let Some(name) = file["name"].as_str() else {
+            continue;
+        };
+        if file["private"].as_str() == Some("true") {
+            continue;
+        }
+        let lower = name.to_lowercase();
+        let (format, extension, mime) = if lower.ends_with(".epub") {
+            ("EPUB", "epub", "application/epub+zip")
+        } else if lower.ends_with(".pdf") {
+            ("PDF", "pdf", "application/pdf")
+        } else if lower.ends_with(".djvu") {
+            ("DJVU", "djvu", "image/vnd.djvu")
+        } else if lower.ends_with("_djvu.txt") || lower.ends_with(".txt") {
+            ("TXT", "txt", "text/plain")
+        } else {
+            continue;
+        };
+        if downloads.iter().any(|d| d.format == format) {
+            continue;
+        }
+        let mut url = Url::parse("https://archive.org/download/").expect("valid URL");
+        url.path_segments_mut()
+            .expect("an http URL")
+            .pop_if_empty()
+            .push(&id)
+            .push(name);
+        downloads.push(Download {
+            url: url.to_string(),
+            mime: mime.to_owned(),
+            format: format.to_owned(),
+            extension: extension.to_owned(),
+            title: file["format"].as_str().map(str::to_owned),
+        });
+    }
+    let rank = |f: &str| match f {
+        "EPUB" => 0,
+        "PDF" => 1,
+        "DJVU" => 2,
+        _ => 3,
+    };
+    downloads.sort_by_key(|d| rank(&d.format));
+    let title = plain_text(&meta["title"]).unwrap_or_else(|| id.clone());
+    Ok(Feed {
+        title: title.clone(),
+        entries: vec![Entry {
+            title,
+            author: contributor(&meta["creator"]),
+            summary: contributor(&meta["description"])
+                .map(|d| cut_summary(&d))
+                .unwrap_or_default(),
+            cover: Some(format!("https://archive.org/services/img/{id}")),
+            link: None,
+            downloads,
+            id,
+        }],
+        next: None,
+        search: None,
+    })
+}
+
 /// Reads a page of a catalog, by the catalog's kind.
 pub fn parse_page(catalog: &Catalog, body: &str, url: &str) -> Result<Feed> {
     match catalog.kind.as_str() {
@@ -565,6 +738,18 @@ pub fn parse_page(catalog: &Catalog, body: &str, url: &str) -> Result<Feed> {
         "wikisource" => {
             let mut feed = parse_wikisource(body, url)?;
             feed.search = Some(wikisource_search(&catalog.url));
+            Ok(feed)
+        }
+        "archive" => {
+            let mut feed = if url.contains("/metadata/") {
+                parse_archive_item(body)?
+            } else {
+                parse_archive_list(body, url)?
+            };
+            if feed.title.is_empty() {
+                feed.title = catalog.title.clone();
+            }
+            feed.search = Some(archive_search());
             Ok(feed)
         }
         _ => parse_any(body, url),
@@ -749,6 +934,68 @@ mod tests {
             username: String::new(),
             kind: kind.into(),
         }
+    }
+
+    #[test]
+    fn reads_internet_archive_search_and_items() {
+        let source = catalog("archive", "https://archive.org/");
+        let home = archive_home();
+        assert!(home.starts_with("https://archive.org/advancedsearch.php?"));
+        assert!(home.contains("page=1") && home.contains("output=json"));
+
+        let list = r#"{"response": {"numFound": 75, "start": 0, "docs": [
+            {"identifier": "alice00carr", "title": "Alice's Adventures", "creator": ["Carroll, Lewis"], "description": "A <b>classic</b>."},
+            {"identifier": "no-title"}
+        ]}}"#;
+        let feed = parse_page(&source, list, &home).unwrap();
+        assert_eq!(feed.title, "书源");
+        assert_eq!(feed.entries.len(), 2);
+        let alice = &feed.entries[0];
+        assert_eq!(alice.title, "Alice's Adventures");
+        assert_eq!(alice.author.as_deref(), Some("Carroll, Lewis"));
+        assert_eq!(alice.summary, "A classic.");
+        assert_eq!(
+            alice.link.as_deref(),
+            Some("https://archive.org/metadata/alice00carr")
+        );
+        assert_eq!(feed.entries[1].title, "no-title");
+        let next = feed.next.expect("more pages");
+        assert!(
+            next.contains("page=2") && !next.contains("page=1"),
+            "{next}"
+        );
+        let search = feed.search.expect("searchable");
+        assert!(search.contains("{searchTerms}"), "{search}");
+        let filled = search_url(&search, "dickens");
+        assert!(
+            filled.contains("dickens") && filled.contains("access-restricted-item"),
+            "{filled}"
+        );
+
+        let item = r#"{"metadata": {"identifier": "alice00carr", "title": "Alice", "creator": "Carroll, Lewis"},
+            "files": [
+                {"name": "alice_djvu.txt", "format": "DjVuTXT"},
+                {"name": "Alice Book.pdf", "format": "Text PDF"},
+                {"name": "secret.epub", "format": "EPUB", "private": "true"},
+                {"name": "Alice Book.epub", "format": "EPUB"},
+                {"name": "alice.gif", "format": "Animated GIF"}
+            ]}"#;
+        let feed = parse_page(&source, item, "https://archive.org/metadata/alice00carr").unwrap();
+        let book = &feed.entries[0];
+        let formats: Vec<&str> = book.downloads.iter().map(|d| d.format.as_str()).collect();
+        assert_eq!(
+            formats,
+            ["EPUB", "PDF", "TXT"],
+            "private files and pictures are left out"
+        );
+        assert_eq!(
+            book.downloads[0].url,
+            "https://archive.org/download/alice00carr/Alice%20Book.epub"
+        );
+
+        assert!(is_archive_opds("https://archive.org/services/opds/"));
+        assert!(is_archive_opds("https://bookserver.archive.org/catalog/"));
+        assert!(!is_archive_opds("https://archive.org/"));
     }
 
     #[test]

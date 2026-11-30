@@ -225,7 +225,7 @@ export interface OpdsCatalog {
   title: string;
   url: string;
   username: string;
-  /** "" for an OPDS catalog, or "gutendex" or "wikisource". */
+  /** "" for an OPDS catalog, or "gutendex", "wikisource" or "archive" (Internet Archive). */
   kind: string;
 }
 

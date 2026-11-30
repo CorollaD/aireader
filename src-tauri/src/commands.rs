@@ -1163,7 +1163,21 @@ const MAX_COVER_BYTES: usize = 2 << 20;
 fn catalog_list(app: &AppHandle) -> anyhow::Result<Vec<Catalog>> {
     let db = state(app).library().db().clone();
     let conn = db.conn();
-    Ok(crate::db::kv_get(&conn, CATALOGS)?.unwrap_or_default())
+    let mut list: Vec<Catalog> = crate::db::kv_get(&conn, CATALOGS)?.unwrap_or_default();
+    // The Internet Archive's OPDS service is gone: catalogs added from it now use its API.
+    let mut moved = false;
+    for c in list
+        .iter_mut()
+        .filter(|c| c.kind.is_empty() && crate::opds::is_archive_opds(&c.url))
+    {
+        c.kind = "archive".to_owned();
+        c.url = "https://archive.org/".to_owned();
+        moved = true;
+    }
+    if moved {
+        crate::db::kv_set(&conn, CATALOGS, &list)?;
+    }
+    Ok(list)
 }
 
 fn save_catalog_list(app: &AppHandle, list: &[Catalog]) -> anyhow::Result<()> {
@@ -1241,6 +1255,11 @@ async fn catalog_get(
     match response.status().as_u16() {
         401 | 403 => anyhow::bail!(crate::t!("opds_auth")),
         200..=299 => Ok(response),
+        // Gone, or moved somewhere this address doesn't lead.
+        404 | 410 => anyhow::bail!(crate::t!("opds_gone", status = response.status().as_u16())),
+        429 => anyhow::bail!(crate::t!("opds_busy")),
+        // Down for maintenance, overloaded, or a gateway in front of it failing.
+        status @ 500..=599 => anyhow::bail!(crate::t!("opds_unavailable", status = status)),
         status => anyhow::bail!(crate::t!("opds_failed", status = status)),
     }
 }
@@ -1277,7 +1296,10 @@ pub async fn opds_save_catalog(
     if !(address.starts_with("http://") || address.starts_with("https://")) {
         return Err(crate::t!("opds_bad_address"));
     }
-    if !matches!(catalog.kind.as_str(), "" | "gutendex" | "wikisource") {
+    if !matches!(
+        catalog.kind.as_str(),
+        "" | "gutendex" | "wikisource" | "archive"
+    ) {
         return Err(crate::t!("opds_bad_address"));
     }
     let saved = Catalog {
@@ -1320,7 +1342,13 @@ pub async fn opds_feed(app: AppHandle, catalog_id: String, url: Option<String>) 
     if url.is_none() && catalog.kind == "wikisource" {
         return Ok(crate::opds::wikisource_home(&catalog));
     }
-    let url = url.unwrap_or_else(|| catalog.url.clone());
+    let url = url.unwrap_or_else(|| {
+        if catalog.kind == "archive" {
+            crate::opds::archive_home()
+        } else {
+            catalog.url.clone()
+        }
+    });
     catalog_feed(&app, &catalog, &url).await.map_err(err)
 }
 
